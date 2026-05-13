@@ -720,7 +720,7 @@ function one_page_express_discount_notice() {
 		return;
 	}
 	?>
-	<div class="ope-discount-notice notice notice-info is-dismissible" style="background-color: #fdffb3">
+	<div class="ope-discount-notice ope-notice notice notice-info is-dismissible" style="background-color: #fdffb3">
 		<p style="font-size: 20px;">
 			Black Friday Special Offer - <span style="color:red">40% discount</span> for One Page Express PRO
 

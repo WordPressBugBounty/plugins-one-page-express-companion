@@ -97,7 +97,7 @@ class Customizer {
 				wp_enqueue_script( 'cp-customizer-utils', $jsUrl . 'customizer-utils.js', array(), $ver, true );
 				wp_enqueue_script( 'cp-customizer-support', $jsUrl . 'customizer-support.js', array(), $ver, true );
 				wp_enqueue_script( 'cp-fa-media-tab', $jsUrl . '/fa-tab.js', array( 'media-views' ), $ver );
-				wp_enqueue_script( 'cp-webfonts', $jsUrl . '/web-fonts.js', array( 'jQuery' ) );
+				wp_enqueue_script( 'cp-webfonts', $jsUrl . '/web-fonts.js', array( 'jquery' ) );
 				wp_enqueue_script( 'cp-customizer-shortcodes-popup', $jsUrl . '/customizer-shortcodes-popup.js', array(), $ver, true );
 
 				do_action( 'cloudpress\customizer\add_assets', $self );
