@@ -2,8 +2,8 @@
 Contributors: horearadu, extendthemes
 Tags: onepage companion drag drop builder
 Requires at least: 5.6
-Stable tag: 1.6.50
-Tested up to: 7.0
+Stable tag: 1.6.51
+Tested up to: 7.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.en.html
 
