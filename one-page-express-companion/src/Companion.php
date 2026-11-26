@@ -121,6 +121,7 @@ class Companion {
 			network_admin_url( 'customize.php' )
 		);
 
+		ob_start();
 		?>
 		<style>
 			.components-button.edit-in-customizer-extendthemes {
@@ -138,6 +139,11 @@ class Companion {
 			}
 		</style>
 		<?php
+		// Through the editor stylesheet: echoed here ( enqueue_block_editor_assets runs before wp-admin sends its
+		// headers ) the <style> landed before <!DOCTYPE> and caused "headers already sent".
+		//phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags
+		wp_add_inline_style( 'wp-edit-post', strip_tags( ob_get_clean() ) );
+
 		ob_start();
 		?>
 
@@ -312,7 +318,8 @@ class Companion {
 	}
 
 	public function getCustomizerData( $key = null, $filter = true ) {
-		if ( isset( $this->getCustomizerDataCache[ $key ] ) ) {
+		// PHP 8.5: null as an array offset is deprecated. A null key is never cached ( it returns all the data ).
+		if ( $key !== null && isset( $this->getCustomizerDataCache[ $key ] ) ) {
 			return $this->getCustomizerDataCache[ $key ];
 		}
 
