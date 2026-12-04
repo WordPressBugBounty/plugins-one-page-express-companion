@@ -70,7 +70,8 @@ class ContentPanel extends \OnePageExpress\Customizer\BasePanel {
 	}
 
 	public function loadWPEditor() {
-		wp_enqueue_script( 'tinymce_js', includes_url( 'js/tinymce/' ) . 'wp-tinymce.php', array( 'jquery' ), false, true );
+		// Core's handle loads the static tinymce.min.js: wp-tinymce.php is blocked or returns HTML on some hosts.
+		wp_enqueue_script( 'wp-tinymce' );
 	}
 
 	public function __popupsTemplates() {
