@@ -58,7 +58,7 @@ class ContentSectionsListControl extends RowsListControl {
 
 						<?php if ( $proOnly ) : ?>
 							<span data-id="<?php echo esc_attr( $item['id'] ); ?>" data-pro-only="true" class="available-item-hover-button" <?php $this->getSettingAttr(); ?>>
-								<?php _e( 'Available in PRO', 'cloudpress-companion' ); ?>
+								<?php esc_html_e( 'Available in PRO', 'one-page-express-companion' ); ?>
 							</span>
 						<?php else : ?>
 							<span data-id="<?php echo esc_attr( $item['id'] ); ?>" class="available-item-hover-button" <?php $this->getSettingAttr(); ?>>

@@ -176,19 +176,14 @@ class Companion {
 
 		$script = str_replace( "\n\t\t", "\n", ob_get_clean() );
 
+		// wp_strip_all_tags() would also drop the script body, strip_tags() only removes the <script> wrapper.
+		//phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags
 		wp_add_inline_script( 'wp-block-editor', strip_tags( $script ), 'after' );
 	}
 
 
 	public function checkNotifications() {
-		$notifications = $this->themeDataPath( '/notifications.php' );
-		if ( file_exists( $notifications ) ) {
-			$notifications = require_once $notifications;
-		} else {
-			$notifications = array();
-		}
-
-		\OnePageExpress\Notify\NotificationsManager::load( $notifications );
+		\OnePageExpress\Notify\NotificationsManager::clearLeftovers();
 	}
 
 
@@ -406,7 +401,7 @@ class Companion {
 		if ( function_exists( 'pll_get_post' ) && function_exists( 'pll_default_language' ) ) {
 			$slug      = pll_default_language( 'slug' );
 			$defaultID = pll_get_post( $post_id, $slug );
-			$sourceID  = isset( $_REQUEST['from_post'] ) ? absint( $_REQUEST['from_post'] ) : null;
+			$sourceID  = isset( $_REQUEST['from_post'] ) ? absint( $_REQUEST['from_post'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only, Polylang "new translation" source post id.
 			$defaultID = $defaultID ? $defaultID : $sourceID;
 
 			if ( $defaultID && ( $defaultID !== $post_id ) ) {
@@ -418,9 +413,10 @@ class Companion {
 			$defaultLanguage = $sitepress->get_default_language();
 			global $wpdb;
 
-			$sourceTRID = isset( $_REQUEST['trid'] ) ? absint( $_REQUEST['trid'] ) : null;
+			$sourceTRID = isset( $_REQUEST['trid'] ) ? absint( $_REQUEST['trid'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only, WPML "new translation" trid.
 			$trid       = $sitepress->get_element_trid( $post_id );
 			$trid       = $trid ? $trid : $sourceTRID;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads WPML's own icl_translations table ( no WP API for it ), prepared query.
 			$defaultID  = $wpdb->get_var(
 				$wpdb->prepare(
 					"SELECT element_id FROM {$wpdb->prefix}icl_translations WHERE trid=%d AND language_code=%s",
@@ -467,7 +463,7 @@ class Companion {
 			array(
 				'post_status' => 'publish',
 				'post_type'   => 'page',
-				'meta_key'    => 'is_' . $this->themeSlug . '_front_page',
+				'meta_key'    => 'is_' . $this->themeSlug . '_front_page', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- single lookup of the companion front page marker.
 			)
 		);
 		if ( count( $query->posts ) ) {
@@ -603,8 +599,13 @@ class Companion {
 	}
 
 	public function createFrontPage() {
-		 $nonce = isset( $_POST['create_home_page_nounce'] ) ? $_POST['create_home_page_nounce'] : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- this is the nonce, verified right below.
+		$nonce = isset( $_POST['create_home_page_nounce'] ) ? sanitize_text_field( wp_unslash( $_POST['create_home_page_nounce'] ) ) : '';
 		if ( ! wp_verify_nonce( $nonce, 'create_home_page_nounce' ) ) {
+			die();
+		}
+
+		if ( ! current_user_can( 'edit_theme_options' ) ) {
 			die();
 		}
 
@@ -648,7 +649,7 @@ class Companion {
 				network_admin_url( 'customize.php' )
 			);
 
-			echo '<a href="' . esc_attr( $url ) . '" class="button button-primary">' . one_page_express_get_edit_in_one_page_express_label() . '</a>';
+			echo '<a href="' . esc_attr( $url ) . '" class="button button-primary">' . esc_html( one_page_express_get_edit_in_one_page_express_label() ) . '</a>';
 		}
 	}
 
@@ -658,7 +659,7 @@ class Companion {
 			if ( ! $post ) {
 				return;
 			}
-			$title_placeholder = apply_filters( 'enter_title_here', __( 'Enter title here', 'cloudpress-companion' ), $post );
+			$title_placeholder = apply_filters( 'enter_title_here', __( 'Enter title here', 'one-page-express-companion' ), $post ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core hook.
 
 			?>
 			<style>
@@ -693,9 +694,9 @@ class Companion {
 				}
 			</style>
 			<div style="display: none;" id="open_page_in_customizer_set_name">
-				<h1 class="cp-open-in-custmizer"><?php _e( 'Set a name for the new page', 'cloudpress-companion' ); ?></h1>
+				<h1 class="cp-open-in-custmizer"><?php esc_html_e( 'Set a name for the new page', 'one-page-express-companion' ); ?></h1>
 				<input placeholder="<?php echo esc_attr( $title_placeholder ); ?>" class="" name="new-page-name-val" />
-				<button class="button button-primary" name="new-page-name-save"> <?php _e( 'Set Page Name', 'cloudpress-companion' ); ?></button>
+				<button class="button button-primary" name="new-page-name-save"> <?php esc_html_e( 'Set Page Name', 'one-page-express-companion' ); ?></button>
 			</div>
 			<script>
 				function cp_open_page_in_customizer(page) {
@@ -706,7 +707,7 @@ class Companion {
 						var data = {
 							action: 'cp_open_in_customizer',
 							page: page,
-                            _wpnonce: '<?php echo wp_create_nonce( 'cp_open_in_customizer_nonce' );?>'
+                            _wpnonce: '<?php echo esc_js( wp_create_nonce( 'cp_open_in_customizer_nonce' ) );?>'
 						};
 
 						if (pageName) {
@@ -721,7 +722,7 @@ class Companion {
 
 					if (isAutodraft) {
 
-						alert("<?php echo __( 'Page needs to be published before editing it in customizer', 'cloudpress-companion' ); ?>");
+						alert("<?php echo esc_js( __( 'Page needs to be published before editing it in customizer', 'one-page-express-companion' ) ); ?>");
 						return;
 
 						var title = jQuery('[name="post_title"]').val();
@@ -760,7 +761,7 @@ class Companion {
         if ( ! is_user_logged_in() || ! current_user_can( 'edit_theme_options' ) ) {
             die();
         }
-		$post_id = intval( $_REQUEST['page'] );
+		$post_id = isset( $_REQUEST['page'] ) ? intval( $_REQUEST['page'] ) : 0;
 
 		$post = get_post( $post_id );
 
@@ -770,7 +771,13 @@ class Companion {
 
 				wp_publish_post( $post_id );
 
-				$title    = isset( $_REQUEST['page_name'] ) ? wp_kses_post( $_REQUEST['page_name'] ) : __( 'Untitled Page - ' . date( 'Y-m-d H:i:s' ), 'cloudpress-companion' );
+				// wp_update_post() expects slashed data, so the request value is passed on still slashed ( as before ).
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+				$title    = isset( $_REQUEST['page_name'] ) ? wp_kses_post( $_REQUEST['page_name'] ) : sprintf(
+					/* translators: %s: current date and time ( UTC ) */
+					__( 'Untitled Page - %s', 'one-page-express-companion' ),
+					gmdate( 'Y-m-d H:i:s' )
+				);
 				$new_slug = sanitize_title( $title );
 				wp_update_post(
 					array(
@@ -795,7 +802,7 @@ class Companion {
 		$url = $this->get_page_link( $post_id );
 
 		?>
-		<?php echo admin_url( 'customize.php' ); ?>?url=<?php echo esc_url( $url ); ?>
+		<?php echo esc_url( admin_url( 'customize.php' ) ); ?>?url=<?php echo esc_url( $url ); ?>
 		<?php
 
 		exit;
@@ -809,8 +816,8 @@ class Companion {
 				'element_id'   => $post_id,
 				'element_type' => 'page',
 			);
-			$language_code = apply_filters( 'wpml_element_language_code', null, $args );
-			$url           = apply_filters( 'wpml_permalink', $url, $language_code );
+			$language_code = apply_filters( 'wpml_element_language_code', null, $args ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML hook.
+			$url           = apply_filters( 'wpml_permalink', $url, $language_code ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML hook.
 		}
 
 		if ( ! $url ) {
@@ -873,14 +880,16 @@ class Companion {
 
 		add_filter( 'is_shortcode_refresh', '__return_true' );
 
-		$shortcode = isset( $_REQUEST['shortcode'] ) ? wp_kses_post( base64_decode( $_REQUEST['shortcode'] ) ) : false;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- base64 payload, sanitized with wp_kses_post() after decoding.
+		$shortcode = isset( $_REQUEST['shortcode'] ) ? wp_kses_post( base64_decode( wp_unslash( $_REQUEST['shortcode'] ) ) ) : false;
 
 		if ( ! $shortcode ) {
 			die();
 		}
 
 
-		$query   =  isset( $_REQUEST['context']['query'] ) ? $this->sanitizeShortcodeQuery( $_REQUEST['context']['query'] ) : array();
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every key is whitelisted and sanitized in sanitizeShortcodeQuery().
+		$query   =  isset( $_REQUEST['context']['query'] ) ? $this->sanitizeShortcodeQuery( wp_unslash( $_REQUEST['context']['query'] ) ) : array();
 
 		global $wp_query;
 		$wp_query = new \WP_Query( $query );
@@ -1001,6 +1010,7 @@ class Companion {
 	}
 
 	public static function echoMod( $mod, $default = false ) {
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme mods printed by the theme templates hold HTML content edited in the Customizer, escaping would change the page output.
 		echo self::getThemeMod( $mod, $default );
 	}
 
@@ -1038,22 +1048,8 @@ class Companion {
 	}
 
 	public static function translateArgs( $data ) {
-		if ( isset( $data['title'] ) ) {
-			$data['title'] = __( $data['title'], 'cloudpress-companion' );
-		}
-
-		if ( isset( $data['label'] ) ) {
-			$data['label'] = __( $data['label'], 'cloudpress-companion' );
-		}
-
-		if ( isset( $data['choices'] ) ) {
-			foreach ( $data['choices'] as $key => $value ) {
-				if ( strpos( $value, '#' ) === false && is_string( $key ) ) {
-					$data['choices'][ $key ] = __( $value, 'cloudpress-companion' );
-				}
-			}
-		}
-
+		// The labels come from the theme data. They were passed through __() with the 'cloudpress-companion'
+		// text domain, which has no translations, so they are returned unchanged ( same as before ).
 		return $data;
 	}
 

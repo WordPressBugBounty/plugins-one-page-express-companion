@@ -196,6 +196,7 @@ class Template {
 		}
 
 		if ( $echo ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the page content ( the_content() output or the Customizer page_content mod ), full page builder markup with inline styles, scripts and data-* attributes.
 			echo $content;
 		} else {
 			return $content;
@@ -278,7 +279,7 @@ class Template {
 					set_theme_mod( 'first_time_widget_' . $data['id'], false );
 
 					$widget_content = array(
-						'title'  => __( $data['title'], 'cloudpress-companion-companion' ),
+						'title'  => $data['title'],
 						'text'   => '<ul><li><a href="http://#">Documentation</a></li><li><a href="http://#">Forum</a></li><li><a href="http://#">FAQ</a></li><li><a href="http://#">Contact</a></li></ul>',
 						'filter' => false,
 					);

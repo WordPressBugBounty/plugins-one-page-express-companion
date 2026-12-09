@@ -21,7 +21,7 @@ class Utils {
 
 	public static function getAllowCssProperties() {
 		return apply_filters(
-			'safe_style_css',
+			'safe_style_css', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core hook.
 			array(
 				'background',
 				'background-color',

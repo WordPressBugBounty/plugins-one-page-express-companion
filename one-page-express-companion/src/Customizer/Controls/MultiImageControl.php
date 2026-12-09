@@ -12,25 +12,24 @@ class MultiImageControl extends \OnePageExpress\Customizer\BaseControl {
 
 	public function enqueue() {
 		 $jsUrl = $this->companion()->assetsRootURL() . '/js/customizer';
-		wp_enqueue_script( 'cp-multi-image-control', $jsUrl . '/multi-image-control.js', array( 'cp-customizer-base' ) );
+		wp_enqueue_script( 'cp-multi-image-control', $jsUrl . '/multi-image-control.js', array( 'cp-customizer-base' ), $this->companion()->version, false );
 		wp_localize_script(
 			'cp-multi-image-control',
 			'cpMultiImageTexts',
 			array(
-				'addImage'    => __( 'Add New Image', 'cloudpress-companion' ),
-				'deleteTitle' => __( 'Delete image from slideshow', 'cloudpress-companion' ),
-				'changeTitle' => __( 'changeImage', 'cloudpress-companion' ),
+				'addImage'    => __( 'Add New Image', 'one-page-express-companion' ),
+				'deleteTitle' => __( 'Delete image from slideshow', 'one-page-express-companion' ),
+				'changeTitle' => __( 'changeImage', 'one-page-express-companion' ),
 			)
 		);
 	}
 
 
 	public function render() {
-		$id      = 'customize-control-' . str_replace( array( '[', ']' ), array( '-', '' ), $this->id );
-		$class   = 'list ';
-		$options = 'data-min="' . esc_attr( $this->cpData['min'] ) . '" data-max="' . esc_attr( $this->cpData['limit'] ) . '"'; ?>
+		$id    = 'customize-control-' . str_replace( array( '[', ']' ), array( '-', '' ), $this->id );
+		$class = 'list '; ?>
 
-		<li data-type="cp-multi-image-manager" id="<?php echo esc_attr( $id ); ?>" <?php $this->link(); ?> <?php echo $options; ?> class="<?php echo esc_attr( $class ); ?>">
+		<li data-type="cp-multi-image-manager" id="<?php echo esc_attr( $id ); ?>" <?php $this->link(); ?> data-min="<?php echo esc_attr( $this->cpData['min'] ); ?>" data-max="<?php echo esc_attr( $this->cpData['limit'] ); ?>" class="<?php echo esc_attr( $class ); ?>">
 		   <?php if ( ! empty( $this->label ) ) : ?>
 				<span class="customize-control-title"><?php echo esc_html( $this->label ); ?></span>
 				<?php

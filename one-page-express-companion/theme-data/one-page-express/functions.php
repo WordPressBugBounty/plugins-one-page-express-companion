@@ -1,5 +1,8 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 add_filter( 'show_inactive_plugin_infos', '__return_false' );
 
@@ -56,7 +59,7 @@ function one_page_express_latest_news() {
 						</a>
 					</h3>
 					<?php the_excerpt(); ?>
-					<a class="button blue small" href="<?php echo get_permalink(); ?>">
+					<a class="button blue small" href="<?php echo esc_url( get_permalink() ); ?>">
 						<span data-theme="one_page_express_latest_news_read_more"><?php \OnePageExpress\Companion::echoMod( 'one_page_express_latest_news_read_more', 'Read more' ); ?></span>
 					</a>
 					<?php get_template_part( 'template-parts/content-post-footer' ); ?>
@@ -116,9 +119,9 @@ function one_page_express_contact_form( $attrs = array() ) {
 	if ( $contact_shortcode !== '' ) {
 		echo do_shortcode( $contact_shortcode );
 	} else {
-		echo '<p style="text-align:center;color:#ababab">' . __(
+		echo '<p style="text-align:center;color:#ababab">' . esc_html__(
 			'Contact form will be displayed here. To activate it you have to click this area and set the shortcode parameter in Customizer.',
-			'one_page_express-companion'
+			'one-page-express-companion'
 		) . '</p>';
 	}
 
@@ -151,7 +154,7 @@ add_filter(
 		$contentSections          = json_decode( file_get_contents( $sectionsJSON ), true );
 		$data['data']['sections'] = $contentSections;
 
-		$showPro = apply_filters( 'ope_show_info_pro_messages', true );
+		$showPro = apply_filters( 'ope_show_info_pro_messages', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- existing public hook, used by the theme and One Page Express PRO.
 
 		if ( $showPro ) {
 			$proSectionsJSON = $companion->themeDataPath( '/sections/pro-only-sections.json' );
@@ -175,14 +178,14 @@ add_action(
 		wp_enqueue_style( 'companion-page-css', $companion->themeDataURL( '/sections/content.css' ), array(), $ver );
 		wp_enqueue_style( 'companion-cotent-swap-css', $companion->themeDataURL( '/templates/css/HoverFX.css' ), array(), $ver );
 
-		wp_enqueue_script( 'companion-lib-hammer', $companion->themeDataURL( '/templates/js/libs/hammer.js' ), array(), $ver );
-		wp_enqueue_script( 'companion-lib-modernizr', $companion->themeDataURL( '/templates/js/libs/modernizr.js' ), array(), $ver );
-		wp_register_script( 'companion-' . $companion->getThemeSlug(), null, array( 'jquery', 'companion-lib-hammer', 'companion-lib-modernizr' ), $ver );
+		wp_enqueue_script( 'companion-lib-hammer', $companion->themeDataURL( '/templates/js/libs/hammer.js' ), array(), $ver, false );
+		wp_enqueue_script( 'companion-lib-modernizr', $companion->themeDataURL( '/templates/js/libs/modernizr.js' ), array(), $ver, false );
+		wp_register_script( 'companion-' . $companion->getThemeSlug(), null, array( 'jquery', 'companion-lib-hammer', 'companion-lib-modernizr' ), $ver, false );
 
 		if ( ! is_customize_preview() ) {
-			wp_enqueue_script( 'companion-cotent-swap', $companion->themeDataURL( '/templates/js/HoverFX.js' ), array( 'companion-' . $companion->getThemeSlug() ), $ver );
+			wp_enqueue_script( 'companion-cotent-swap', $companion->themeDataURL( '/templates/js/HoverFX.js' ), array( 'companion-' . $companion->getThemeSlug() ), $ver, false );
 		}
-		wp_enqueue_script( 'companion-scripts', $companion->themeDataURL( '/sections/scripts.js' ), array( 'companion-' . $companion->getThemeSlug() ), $ver );
+		wp_enqueue_script( 'companion-scripts', $companion->themeDataURL( '/sections/scripts.js' ), array( 'companion-' . $companion->getThemeSlug() ), $ver, false );
 	}
 );
 
@@ -194,7 +197,8 @@ add_action(
 			$customizer->companion()->getThemeSlug() . '_preview-handle',
 			$customizer->companion()->themeDataURL() . '/preview-handles.js',
 			array( 'cp-customizer-preview' ),
-			$ver
+			$ver,
+			false
 		);
 	}
 );
@@ -272,21 +276,21 @@ function one_page_header_css() {
 	?>
 	<style>
 		.header-description-right {
-			<?php echo implode( ';', $buttonsAlignCss ); ?>
+			<?php echo esc_html( implode( ';', $buttonsAlignCss ) ); ?>
 		}
 
 		.header-description-right h1 {
-			margin-top: <?php echo one_page_builder_get_css_value( $mappedSettings['title']['margin-top'], 'em' ); ?>;
-			margin-bottom: <?php echo one_page_builder_get_css_value( $mappedSettings['title']['margin-bottom'], 'em' ); ?>;
-			text-align: <?php echo strip_tags( $mappedSettings['title']['text-align'] ); ?>;
+			margin-top: <?php echo esc_html( one_page_builder_get_css_value( $mappedSettings['title']['margin-top'], 'em' ) ); ?>;
+			margin-bottom: <?php echo esc_html( one_page_builder_get_css_value( $mappedSettings['title']['margin-bottom'], 'em' ) ); ?>;
+			text-align: <?php echo esc_html( wp_strip_all_tags( $mappedSettings['title']['text-align'] ) ); ?>;
 			margin-left: <?php echo ( $mappedSettings['title']['text-align'] === 'right' ? '5%' : '0%' ); ?>;
 			margin-right: <?php echo ( $mappedSettings['title']['text-align'] === 'left' ? '5%' : '0%' ); ?>
 		}
 
 		.header-description-right .header-subtitle {
-			margin-top: <?php echo one_page_builder_get_css_value( $mappedSettings['subtitle']['margin-top'], 'em' ); ?>;
-			margin-bottom: <?php echo one_page_builder_get_css_value( $mappedSettings['subtitle']['margin-bottom'], 'em' ); ?>;
-			text-align: <?php echo strip_tags( $mappedSettings['subtitle']['text-align'] ); ?>;
+			margin-top: <?php echo esc_html( one_page_builder_get_css_value( $mappedSettings['subtitle']['margin-top'], 'em' ) ); ?>;
+			margin-bottom: <?php echo esc_html( one_page_builder_get_css_value( $mappedSettings['subtitle']['margin-bottom'], 'em' ) ); ?>;
+			text-align: <?php echo esc_html( wp_strip_all_tags( $mappedSettings['subtitle']['text-align'] ) ); ?>;
 			margin-left: <?php echo ( $mappedSettings['subtitle']['text-align'] === 'right' ? '5%' : '0%' ); ?>;
 			margin-right: <?php echo ( $mappedSettings['subtitle']['text-align'] === 'left' ? '5%' : '0%' ); ?>
 		}
@@ -376,19 +380,19 @@ function one_page_inner_header_css() {
 	<style>
 		@media only screen and (min-width: 768px) {
 			.header-description-right h1 {
-				margin-top: <?php echo one_page_builder_get_css_value( $mappedSettings['title']['margin-top'], 'em' ); ?>;
-				margin-bottom: <?php echo one_page_builder_get_css_value( $mappedSettings['title']['margin-bottom'], 'em' ); ?>;
-				text-align: <?php echo strip_tags( $mappedSettings['title']['text-align'] ); ?>;
+				margin-top: <?php echo esc_html( one_page_builder_get_css_value( $mappedSettings['title']['margin-top'], 'em' ) ); ?>;
+				margin-bottom: <?php echo esc_html( one_page_builder_get_css_value( $mappedSettings['title']['margin-bottom'], 'em' ) ); ?>;
+				text-align: <?php echo esc_html( wp_strip_all_tags( $mappedSettings['title']['text-align'] ) ); ?>;
 			}
 
 			.header-description-right .header-subtitle {
-				margin-top: <?php echo one_page_builder_get_css_value( $mappedSettings['subtitle']['margin-top'], 'em' ); ?>;
-				margin-bottom: <?php echo one_page_builder_get_css_value( $mappedSettings['subtitle']['margin-bottom'], 'em' ); ?>;
-				text-align: <?php echo strip_tags( $mappedSettings['subtitle']['text-align'] ); ?>;
+				margin-top: <?php echo esc_html( one_page_builder_get_css_value( $mappedSettings['subtitle']['margin-top'], 'em' ) ); ?>;
+				margin-bottom: <?php echo esc_html( one_page_builder_get_css_value( $mappedSettings['subtitle']['margin-bottom'], 'em' ) ); ?>;
+				text-align: <?php echo esc_html( wp_strip_all_tags( $mappedSettings['subtitle']['text-align'] ) ); ?>;
 			}
 
 			.header-description-right {
-				<?php echo implode( ';', $contentAlignCss ); ?>
+				<?php echo esc_html( implode( ';', $contentAlignCss ) ); ?>
 			}
 		}
 	</style>
@@ -558,15 +562,11 @@ add_filter(
 
 		switch ( $category ) {
 			case 'latest_news':
-				$label = __( 'Latest News', 'cloudpress_companion' );
+				$label = __( 'Latest News', 'one-page-express-companion' );
 				break;
 
 			case 'cta':
-				$label = __( 'Call to action', 'cloudpress_companion' );
-				break;
-
-			default:
-				$label = __( $label, 'cloudpress_companion' );
+				$label = __( 'Call to action', 'one-page-express-companion' );
 				break;
 		}
 
@@ -586,7 +586,7 @@ add_action(
 		<style data-name="overlap">
 			@media only screen and (min-width: 768px) {
 				.header-homepage {
-					padding-bottom: <?php echo  strip_tags( $margin ); ?>;
+					padding-bottom: <?php echo esc_html( wp_strip_all_tags( $margin ) ); ?>;
 				}
 
 				.homepage-template .content {
@@ -595,7 +595,7 @@ add_action(
 				}
 
 				.homepage-template .page-content div[data-overlap]:first-of-type>div:first-of-type {
-					margin-top: -<?php echo strip_tags( $margin ); ?>;
+					margin-top: -<?php echo esc_html( wp_strip_all_tags( $margin ) ); ?>;
 					background: transparent !important;
 				}
 			}
@@ -658,7 +658,7 @@ add_action( 'edit_form_after_editor', 'one_page_express_remove_page_attribute_su
 add_filter( 'one_page_express_header_presets', 'one_page_express_header_presets_pro_info' );
 
 function one_page_express_header_presets_pro_info( $presets ) {
-	if ( apply_filters( 'ope_show_info_pro_messages', true ) ) {
+	if ( apply_filters( 'ope_show_info_pro_messages', true ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- existing public hook, used by the theme and One Page Express PRO.
 		$companion = \OnePageExpress\Companion::instance();
 
 		$proPresets = $companion->themeDataPath( '/pro-only-presets.php' );
@@ -695,7 +695,7 @@ function one_page_express_discount_notice_script() {
 					url: ajaxurl,
 					data: {
 						action: 'one_page_express_discount_notice_dismiss',
-                        _wpnonce: '<?php echo wp_create_nonce( 'extend_nonce' );?>'
+                        _wpnonce: '<?php echo esc_js( wp_create_nonce( 'extend_nonce' ) );?>'
 					}
 				});
 			})
@@ -725,7 +725,7 @@ function one_page_express_discount_notice() {
 			Black Friday Special Offer - <span style="color:red">40% discount</span> for One Page Express PRO
 
 			<a class="button button-primary" style="margin-left:10px;float: right;" target="_blank" href="https://extendthemes.com/go/one-page-express-upgrade/#features-6">See PRO Features</a>
-			<a class="button" style="background-color: red;border-color: #d65600;color: #ffffff;float: right;" target="_blank" href="<?php echo one_page_express_discount_link(); ?>">Get the offer</a>
+			<a class="button" style="background-color: red;border-color: #d65600;color: #ffffff;float: right;" target="_blank" href="<?php echo esc_url( one_page_express_discount_link() ); ?>">Get the offer</a>
 		</p>
 	</div>
 	<?php
@@ -736,7 +736,7 @@ function one_page_express_discount_notice() {
 add_action(
 	'admin_init',
 	function () {
-		$show = apply_filters( 'ope_show_info_pro_messages', true );
+		$show = apply_filters( 'ope_show_info_pro_messages', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- existing public hook, used by the theme and One Page Express PRO.
 		if ( $show && new DateTime() < new DateTime( one_page_express_discount_end_date() ) ) {
 			add_action( 'admin_notices', 'one_page_express_discount_notice' );
 			add_action( 'admin_footer', 'one_page_express_discount_notice_script' );

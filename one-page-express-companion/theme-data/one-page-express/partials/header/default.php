@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 <div class="row header-description-row">
 	<div class="header-description-left">
 	</div>

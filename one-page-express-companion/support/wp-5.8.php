@@ -1,8 +1,18 @@
 <?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_action(
 	'cloudpress\companion\activated\one-page-express',
 	function () {
-		$sidebars_widgets = wp_get_sidebars_widgets();
+		// Same as wp_get_sidebars_widgets() in wp-admin ( plugin activation ): the option without 'array_version', filtered.
+		$sidebars_widgets = get_option( 'sidebars_widgets', array() );
+		if ( is_array( $sidebars_widgets ) && isset( $sidebars_widgets['array_version'] ) ) {
+			unset( $sidebars_widgets['array_version'] );
+		}
+		$sidebars_widgets = apply_filters( 'sidebars_widgets', $sidebars_widgets ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core hook, applied as wp_get_sidebars_widgets() does.
 
 		$sidebar_data   = array();
 		$sidebar_widget = null;

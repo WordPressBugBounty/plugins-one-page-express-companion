@@ -58,11 +58,12 @@ class ContentPanel extends \OnePageExpress\Customizer\BasePanel {
 
 	public function addScripts() {
 		$jsUrl = $this->companion()->assetsRootURL() . '/js/customizer/';
-		wp_enqueue_script( 'cp-customizer-content', $jsUrl . 'customizer-content.js', array(), false, true );
-		wp_enqueue_script( 'cp-customizer-content-tpls', $jsUrl . 'customizer-content-tpls.js', array(), false, true );
-		wp_enqueue_script( 'cp-customizer-content-handles', $jsUrl . 'customizer-content-handles.js', array(), false, true );
-		wp_enqueue_script( 'customizer-content-sections-overlays', $jsUrl . 'customizer-content-sections-overlays.js', array(), false, true );
-		wp_enqueue_script( 'cp-customizer-menu', $jsUrl . 'customizer-menu.js', array(), false, true );
+		$ver   = $this->companion()->version;
+		wp_enqueue_script( 'cp-customizer-content', $jsUrl . 'customizer-content.js', array(), $ver, true );
+		wp_enqueue_script( 'cp-customizer-content-tpls', $jsUrl . 'customizer-content-tpls.js', array(), $ver, true );
+		wp_enqueue_script( 'cp-customizer-content-handles', $jsUrl . 'customizer-content-handles.js', array(), $ver, true );
+		wp_enqueue_script( 'customizer-content-sections-overlays', $jsUrl . 'customizer-content-sections-overlays.js', array(), $ver, true );
+		wp_enqueue_script( 'cp-customizer-menu', $jsUrl . 'customizer-menu.js', array(), $ver, true );
 	}
 
 	public function __addPreviewScripts() {
@@ -87,8 +88,8 @@ class ContentPanel extends \OnePageExpress\Customizer\BasePanel {
 			<ul id="cp-items">
 			</ul>
 			<div id="cp-items-footer">
-				<button type="button" class="button button-large" id="cp-item-cancel"><?php _e( 'Cancel', 'reiki-companion' ); ?></button>
-				<button type="button" class="button button-large button-primary" id="cp-item-ok"><?php _e( 'Apply Changes', 'reiki-companion' ); ?></button>
+				<button type="button" class="button button-large" id="cp-item-cancel"><?php esc_html_e( 'Cancel', 'one-page-express-companion' ); ?></button>
+				<button type="button" class="button button-large button-primary" id="cp-item-ok"><?php esc_html_e( 'Apply Changes', 'one-page-express-companion' ); ?></button>
 			</div>
 		</div>
 
@@ -341,12 +342,12 @@ class ContentPanel extends \OnePageExpress\Customizer\BasePanel {
 
 
 			<div class="sections-list-reorder">
-				<span class="customize-control-title"><?php _e( 'Manage page sections', 'cloudpress-companion' ); ?></span>
+				<span class="customize-control-title"><?php esc_html_e( 'Manage page sections', 'one-page-express-companion' ); ?></span>
 				<ul id="page_full_rows" class="list list-order">
 					<li class="empty">No section added</li>
 				</ul>
 				<div class="add-section-container">
-					<a class="cp-add-section available-item-hover-button button-primary"><?php _e( 'Add Section', 'cloudpress-companion' ); ?></a>
+					<a class="cp-add-section available-item-hover-button button-primary"><?php esc_html_e( 'Add Section', 'one-page-express-companion' ); ?></a>
 				</div>
 			</div>
 		</li>

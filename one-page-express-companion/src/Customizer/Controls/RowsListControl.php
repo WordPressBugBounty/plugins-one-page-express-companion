@@ -8,14 +8,13 @@ class RowsListControl extends \OnePageExpress\Customizer\BaseControl {
 
 
 	public function init() {
-		$this->cpData['insertText'] = isset( $this->cpData['insertText'] ) ? $this->cpData['insertText'] : 'Click to insert';
-		$this->cpData['insertText'] = __( $this->cpData['insertText'], 'cloudpress-companion' );
+		$this->cpData['insertText'] = isset( $this->cpData['insertText'] ) ? $this->cpData['insertText'] : __( 'Click to insert', 'one-page-express-companion' );
 		$this->cpData['type']       = isset( $this->cpData['type'] ) ? $this->cpData['type'] : 'mod_changer';
 	}
 
 	public function enqueue() {
 		 $jsUrl = $this->companion()->assetsRootURL() . '/js/customizer';
-		wp_enqueue_script( 'companion-row-list-control', $jsUrl . '/row-list-control.js' );
+		wp_enqueue_script( 'companion-row-list-control', $jsUrl . '/row-list-control.js', array(), $this->companion()->version, false );
 	}
 
 	public function getSettingAttr( $setting_key = 'default' ) {
@@ -27,19 +26,15 @@ class RowsListControl extends \OnePageExpress\Customizer\BaseControl {
 	}
 
 	public function dataAttrs() {
-		$data = 'data-name="' . $this->id . '"';
-
-		echo $data;
+		echo 'data-name="' . esc_attr( $this->id ) . '"';
 	}
 
 	public function dateSelection() {
-		$data = 'data-selection="radio"';
-
 		if ( isset( $this->cpData['selection'] ) ) {
-			$data = 'data-selection="' . esc_attr( $this->cpData['selection'] ) . '"';
+			echo 'data-selection="' . esc_attr( $this->cpData['selection'] ) . '"';
+		} else {
+			echo 'data-selection="radio"';
 		}
-
-		echo $data;
 	}
 
 
@@ -88,13 +83,13 @@ class RowsListControl extends \OnePageExpress\Customizer\BaseControl {
 		$options_var = uniqid( 'cp_preset_changer_' );
 		?>
 		<script>
-			var <?php echo $options_var; ?> = {};
+			var <?php echo esc_js( $options_var ); ?> = {};
 		</script>
 		<ul <?php $this->dataAttrs(); ?> class="list rows-list">
 			<?php foreach ( $items as $item ) : ?>
 				<script>
 					<?php $settingsData = \OnePageExpress\Customizer\BaseSetting::filterArrayDefaults( $item['settings'] ); ?>
-					<?php echo $options_var; ?>[<?php echo wp_json_encode( $item['id'] ); ?>] = <?php echo json_encode( $settingsData ); ?>;
+					<?php echo esc_js( $options_var ); ?>[<?php echo wp_json_encode( $item['id'] ); ?>] = <?php echo json_encode( $settingsData ); ?>;
 				</script>
 
 				<li class="item available-item" data-varname="<?php echo esc_attr( $options_var ); ?>" data-id="<?php echo esc_attr( $item['id'] ); ?>">

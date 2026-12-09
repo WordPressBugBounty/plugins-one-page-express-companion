@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 <!-- $onepage_builder_header_content_image -->
 
 <div class="row header-description-row">

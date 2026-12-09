@@ -1,4 +1,8 @@
-<?php \OnePageExpress\Customizer\Template::header( 'homepage' ); ?>
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+\OnePageExpress\Customizer\Template::header( 'homepage' ); ?>
 <div class="content">
 	<?php the_post(); ?>
 	<div class="page-content">

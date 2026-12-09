@@ -2,11 +2,12 @@
 Contributors: horearadu, extendthemes
 Tags: onepage companion drag drop builder
 Requires at least: 7.0
-Stable tag: 1.6.55
+Stable tag: 1.6.58
 Tested up to: 7.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.en.html
 
+Adds drag and drop page builder functionality to the One Page Express theme.
 
 == Description ==
 

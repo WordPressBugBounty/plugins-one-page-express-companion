@@ -69,7 +69,7 @@ class HeaderPanel extends \OnePageExpress\Customizer\BasePanel {
 		}
 
 		$jsUrl = $this->companion()->assetsRootURL() . '/js/customizer/';
-		wp_enqueue_script( 'cp-customizer-header', $jsUrl . 'customizer-header.js', array(), false, true );
+		wp_enqueue_script( 'cp-customizer-header', $jsUrl . 'customizer-header.js', array(), $this->companion()->version, true );
 	}
 
 	public function render_template() {
@@ -85,8 +85,8 @@ class HeaderPanel extends \OnePageExpress\Customizer\BasePanel {
 		<li id="accordion-panel-{{ data.id }}" data-name="{{ data.id }}" class="accordion-section control-section control-panel control-panel-{{ data.type }}">
 		  <h3 class="accordion-section-title no-chevron" tabindex="0">
 			 {{ data.title }}
-			<span title="<?php _e( 'Change Header', 'cloudpress-companion' ); ?>" data-name="change" class="open-right section-icon"></span>
-			<span title="<?php _e( 'Header Settings', 'cloudpress-companion' ); ?>" data-name="edit" class="setting section-icon"></span>
+			<span title="<?php esc_attr_e( 'Change Header', 'one-page-express-companion' ); ?>" data-name="change" class="open-right section-icon"></span>
+			<span title="<?php esc_attr_e( 'Header Settings', 'one-page-express-companion' ); ?>" data-name="edit" class="setting section-icon"></span>
 		  </h3>
 		  <ul class="accordion-sub-container control-panel-content"></ul>
 		</li>
