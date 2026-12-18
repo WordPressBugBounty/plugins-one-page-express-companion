@@ -71,7 +71,7 @@ class ObjectSetting extends \OnePageExpress\Customizer\BaseSetting {
 			}
 		}
 
-		$savedData = get_theme_mod( $this->id );
+		$savedData = (array) get_theme_mod( $this->id, array() );
 		$result    = array_merge( $savedData, $result );
 
 		return $result;
@@ -83,7 +83,6 @@ class ObjectSetting extends \OnePageExpress\Customizer\BaseSetting {
 
 	public function update( $value ) {
 		$value = $this->tempContent();
-		$value = array_merge( $value, $currentValue );
 
 		if ( isset( $value['cp__element__title'] ) ) {
 			unset( $value['cp__element__title'] );

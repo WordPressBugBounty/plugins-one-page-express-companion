@@ -53,7 +53,7 @@ class ContentSectionsListControl extends RowsListControl {
 
 					<li class="item available-item <?php echo esc_attr( $used ); ?> <?php echo esc_attr( $proOnly ); ?>" data-id="<?php echo esc_attr( $item['id'] ); ?>">
 						<div class="image-holder" style="background-position:center center;">
-							<img src="<?php echo esc_attr( $item['thumb'] ); ?>?cloudpress-companion?v=1" />
+							<img alt="" data-ope-src="<?php echo esc_attr( $item['thumb'] ); ?>?cloudpress-companion?v=1" />
 						</div>
 
 						<?php if ( $proOnly ) : ?>

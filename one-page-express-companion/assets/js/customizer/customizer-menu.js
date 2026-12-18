@@ -5,8 +5,8 @@
             menu: {
 
                 getGlobalOption: function(name, defaultValue){
-                    if (cpCustomizerGlobal && cpCustomizerGlobal.pluginOptions && cpCustomizerGlobal.pluginOptions.hasOwnProperty(name)) {
-                        return cpCustomizerGlobal.pluginOptions[name];
+                    if (window.onePageExpressCompanionGlobal && onePageExpressCompanionGlobal.pluginOptions && onePageExpressCompanionGlobal.pluginOptions.hasOwnProperty(name)) {
+                        return onePageExpressCompanionGlobal.pluginOptions[name];
                     }
 
                     return defaultValue;

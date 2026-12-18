@@ -8,6 +8,10 @@ class ContentSetting extends \OnePageExpress\Customizer\BaseSetting {
 	private $pageIDRegex = '/<!--@@CPPAGEID\[(.*)\]@@-->/s';
 
 	public function update( $value ) {
+		if ( ! is_string( $value ) ) {
+			return;
+		}
+
 		$value = urldecode( $value );
 
 		// clean
@@ -18,6 +22,11 @@ class ContentSetting extends \OnePageExpress\Customizer\BaseSetting {
 			$textMatch = $matches[0];
 			$page_id   = (int) $matches[1];
 			$content   = str_replace( $textMatch, '', $value );
+
+			// Only a page of an editable type that the user (the changeset author, when published) may edit.
+			if ( ! \OnePageExpress\Companion::userCanEditPage( $page_id ) ) {
+				return;
+			}
 
 			wp_update_post(
 				array(

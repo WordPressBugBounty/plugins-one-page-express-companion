@@ -59,11 +59,11 @@ class ContentPanel extends \OnePageExpress\Customizer\BasePanel {
 	public function addScripts() {
 		$jsUrl = $this->companion()->assetsRootURL() . '/js/customizer/';
 		$ver   = $this->companion()->version;
-		wp_enqueue_script( 'cp-customizer-content', $jsUrl . 'customizer-content.js', array(), $ver, true );
-		wp_enqueue_script( 'cp-customizer-content-tpls', $jsUrl . 'customizer-content-tpls.js', array(), $ver, true );
-		wp_enqueue_script( 'cp-customizer-content-handles', $jsUrl . 'customizer-content-handles.js', array(), $ver, true );
-		wp_enqueue_script( 'customizer-content-sections-overlays', $jsUrl . 'customizer-content-sections-overlays.js', array(), $ver, true );
-		wp_enqueue_script( 'cp-customizer-menu', $jsUrl . 'customizer-menu.js', array(), $ver, true );
+		wp_enqueue_script( 'one-page-express-companion-content', $jsUrl . 'customizer-content.js', array(), $ver, true );
+		wp_enqueue_script( 'one-page-express-companion-content-tpls', $jsUrl . 'customizer-content-tpls.js', array(), $ver, true );
+		wp_enqueue_script( 'one-page-express-companion-content-handles', $jsUrl . 'customizer-content-handles.js', array(), $ver, true );
+		wp_enqueue_script( 'one-page-express-companion-content-sections-overlays', $jsUrl . 'customizer-content-sections-overlays.js', array(), $ver, true );
+		wp_enqueue_script( 'one-page-express-companion-menu', $jsUrl . 'customizer-menu.js', array(), $ver, true );
 	}
 
 	public function __addPreviewScripts() {

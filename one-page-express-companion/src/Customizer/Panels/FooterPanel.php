@@ -42,7 +42,7 @@ class FooterPanel extends \OnePageExpress\Customizer\BasePanel {
 
 	public function addScripts() {
 		$jsUrl = $this->companion()->assetsRootURL() . '/js/customizer/';
-		wp_enqueue_script( 'cp-customizer-footer', $jsUrl . 'customizer-footer.js', array(), $this->companion()->version, true );
+		wp_enqueue_script( 'one-page-express-companion-footer', $jsUrl . 'customizer-footer.js', array(), $this->companion()->version, true );
 	}
 
 	public function render_template() {         ?>

@@ -69,7 +69,7 @@ class HeaderPanel extends \OnePageExpress\Customizer\BasePanel {
 		}
 
 		$jsUrl = $this->companion()->assetsRootURL() . '/js/customizer/';
-		wp_enqueue_script( 'cp-customizer-header', $jsUrl . 'customizer-header.js', array(), $this->companion()->version, true );
+		wp_enqueue_script( 'one-page-express-companion-header', $jsUrl . 'customizer-header.js', array(), $this->companion()->version, true );
 	}
 
 	public function render_template() {

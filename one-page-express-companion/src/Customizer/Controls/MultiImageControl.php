@@ -12,10 +12,10 @@ class MultiImageControl extends \OnePageExpress\Customizer\BaseControl {
 
 	public function enqueue() {
 		 $jsUrl = $this->companion()->assetsRootURL() . '/js/customizer';
-		wp_enqueue_script( 'cp-multi-image-control', $jsUrl . '/multi-image-control.js', array( 'cp-customizer-base' ), $this->companion()->version, false );
+		wp_enqueue_script( 'one-page-express-companion-multi-image-control', $jsUrl . '/multi-image-control.js', array( 'one-page-express-companion-customizer' ), $this->companion()->version, false );
 		wp_localize_script(
-			'cp-multi-image-control',
-			'cpMultiImageTexts',
+			'one-page-express-companion-multi-image-control',
+			'onePageExpressCompanionMultiImageTexts',
 			array(
 				'addImage'    => __( 'Add New Image', 'one-page-express-companion' ),
 				'deleteTitle' => __( 'Delete image from slideshow', 'one-page-express-companion' ),

@@ -6,8 +6,10 @@
  *
  * License: GPLv3 or later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.en.html
- * Version: 1.6.58
+ * Version: 1.6.64
  * Requires at least: 7.0
+ * Requires PHP: 7.4
+ * Text Domain: one-page-express-companion
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,7 +22,12 @@ if ( ! defined( 'OPE_COMPANION_AUTOLOAD' ) ) {
 	define( 'OPE_COMPANION_AUTOLOAD', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- existing constant, also checked by the One Page Express theme.
 }
 
-require_once __DIR__ . '/support/wp-5.8.php';
+// Making an inner page editable in the Customizer is not part of this plugin ( only the front page is ). This tells
+// the One Page Express PRO theme that it has to provide it itself; with older companions PRO keeps relying on them.
+if ( ! defined( 'ONE_PAGE_EXPRESS_COMPANION_INNER_PAGES_IN_THEME' ) ) {
+	define( 'ONE_PAGE_EXPRESS_COMPANION_INNER_PAGES_IN_THEME', true );
+}
+
 OnePageExpress\Companion::load( __FILE__ );
 
 

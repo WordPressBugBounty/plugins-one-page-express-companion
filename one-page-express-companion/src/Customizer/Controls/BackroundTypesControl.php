@@ -16,7 +16,7 @@ class BackroundTypesControl extends \OnePageExpress\Customizer\BaseControl {
 		parent::render_content(); ?>
 			<script> 
 				jQuery(document).ready(function($){
-					$('[<?php $this->link(); ?>]').data('controlBinds',<?php echo json_encode( $this->cpData['choices'] ); ?>);
+					$('[<?php $this->link(); ?>]').data('controlBinds',<?php echo wp_json_encode( $this->cpData['choices'] ); ?>);
 					function updateControlBinds(){
 						var controlBinds =$('[<?php $this->link(); ?>]').data('controlBinds');
 						var currentType = $('[<?php $this->link(); ?>]').val();

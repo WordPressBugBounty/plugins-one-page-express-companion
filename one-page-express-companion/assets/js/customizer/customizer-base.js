@@ -103,7 +103,7 @@
             THEME_MOD_NODES: '[data-theme],[data-theme-src],[data-theme-fa]',
 
             data: function () {
-                return root.cpCustomizerGlobal.pluginOptions.data;
+                return root.onePageExpressCompanionGlobal.pluginOptions.data;
             },
 
             addContentElementsSelectors: function (selectors) {
@@ -239,7 +239,7 @@
 
 
             options: function (key, defaultValue) {
-                var result = root.cpCustomizerGlobal.pluginOptions;
+                var result = root.onePageExpressCompanionGlobal.pluginOptions;
 
                 if (key) {
                     var keyParts = key.split(':');
@@ -259,7 +259,7 @@
             },
 
             slugPrefix: function () {
-                return root.cpCustomizerGlobal.pluginOptions.slugPrefix;
+                return root.onePageExpressCompanionGlobal.pluginOptions.slugPrefix;
             },
 
 
@@ -1379,7 +1379,7 @@
                         var currentChangeset = CP_Customizer.utils.deepClone(wp.customize.previewer.query());
                         var extend_nonce = CP_Customizer.options("extend_nonce");
                         var data = _.extend(currentChangeset, {
-                            action: 'cp_shortcode_refresh',
+                            action: 'one_page_express_companion_shortcode_refresh',
                             shortcode: btoa(shortcode),
                             context: context,
                             _: Date.now(),
@@ -1499,7 +1499,7 @@
                         return {};
                     }
 
-                    var result = this.frame().cpCustomizerPreview || {};
+                    var result = this.frame().onePageExpressCompanionPreview || {};
 
                     if (key) {
                         var keyParts = key.split(':');
@@ -2689,7 +2689,9 @@
                     };
 
                     contentEditableElements.filter('*').each(function () {
-                        if (!CP_Customizer.IS_PRO) {
+                        // Pasted text is inserted as plain text, so that formatting copied from other pages or documents does not
+                        // change the section's design. A theme can keep the browser's own paste through this filter.
+                        if (CP_Customizer.hooks.applyFilters('paste_as_plain_text', true)) {
                             this.addEventListener('paste', handlePasteEvent);
                         }
                     });
@@ -4007,7 +4009,7 @@
     var previewLoadedMessageCallback = function (event) {
         if (event.data === 'cloudpress_update_customizer') {
 
-            if (root.__isCPChangesetPreview) {
+            if (root.onePageExpressCompanionChangesetPreview) {
                 CP_Customizer.preview.jQuery('html').addClass('cp__changeset__preview');
                 return;
             }
@@ -4021,7 +4023,7 @@
 
             }, 300);
 
-            _(CP_Customizer).extend(window.cpCustomizerGlobal);
+            _(CP_Customizer).extend(window.onePageExpressCompanionGlobal);
             CP_Customizer.trigger('PREVIEW_LOADED');
 
             CP_Customizer.preview.addContentBinds();

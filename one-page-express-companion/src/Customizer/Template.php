@@ -6,15 +6,6 @@ class Template {
 
 
 	public static function load( $companion ) {
-		 $themeWA     = $companion->getCustomizerData( 'data:widgets_areas' );
-		$widgetsAreas = apply_filters( 'cloudpress\template\widgets_areas', $themeWA );
-
-		if ( is_array( $widgetsAreas ) ) {
-			foreach ( $widgetsAreas as $data ) {
-				self::addWidgetsArea( $data );
-			}
-		}
-
 		add_filter( 'cloudpress\customizer\global_data', array( __CLASS__, '__prepareStaticSections' ) );
 
 		add_filter( 'the_content', array( __CLASS__, 'filterContent' ), 0 );
@@ -131,11 +122,7 @@ class Template {
 		return $globalData;
 	}
 
-	public static function header( $slug = '', $isMod = false, $modDefault = null ) {
-		if ( $isMod ) {
-			$slug = get_theme_mod( $slug, $modDefault );
-		}
-
+	public static function header( $slug = '' ) {
 		if ( is_callable( $slug ) ) {
 			call_user_func( $slug );
 		} else {
@@ -159,9 +146,17 @@ class Template {
 	public static function content( $content = null, $echo = true ) {
 		if ( $content === null ) {
 			// directly call for the page content
-			ob_start();
 			remove_filter( 'the_content', 'wpautop' );
 			static::removeGutenberg();
+
+			if ( $echo ) {
+				// Printed by core's the_content(), as the buffer below used to re-print it unchanged.
+				the_content();
+
+				return;
+			}
+
+			ob_start();
 			the_content();
 			$content = ob_get_clean();
 		} else {
@@ -169,8 +164,8 @@ class Template {
 
 			if ( is_customize_preview() ) {
 				$settingContent = get_theme_mod( 'page_content', false );
-				if ( $settingContent && ! empty( $settingContent ) ) {
-					$content = urldecode( $settingContent );
+				if ( $settingContent && is_string( $settingContent ) ) {
+					$content = \OnePageExpress\Companion::ksesPreviewValue( urldecode( $settingContent ), 'page_content' );
 				}
 
 				// add a data-cpid attr to all nodes inside the page.
@@ -196,18 +191,15 @@ class Template {
 		}
 
 		if ( $echo ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the page content ( the_content() output or the Customizer page_content mod ), full page builder markup with inline styles, scripts and data-* attributes.
-			echo $content;
+			// Content passed in by a caller ( the companion itself only prints through the_content() above ): the
+			// builder's HTML, through the same allowed list as the Customizer preview.
+			echo wp_kses( $content, \OnePageExpress\Companion::previewAllowedHtml() );
 		} else {
 			return $content;
 		}
 	}
 
-	public static function footer( $slug = '', $isMod = false, $modDefault = null ) {
-		if ( $isMod ) {
-			$slug = get_theme_mod( $slug, $modDefault );
-		}
-
+	public static function footer( $slug = '' ) {
 		if ( is_callable( $slug ) ) {
 			call_user_func( $slug );
 		} else {
@@ -226,69 +218,6 @@ class Template {
 				}
 			}
 		}
-	}
-
-	private static function preSetWidget( $sidebar, $name, $args = array() ) {
-		if ( ! $sidebars = get_option( 'sidebars_widgets' ) ) {
-			$sidebars = array();
-		}
-
-		// Create the sidebar if it doesn't exist.
-		if ( ! isset( $sidebars[ $sidebar ] ) ) {
-			$sidebars[ $sidebar ] = array();
-		}
-
-		// Check for existing saved widgets.
-		if ( $widget_opts = get_option( "widget_$name" ) ) {
-			// Get next insert id.
-			ksort( $widget_opts );
-			end( $widget_opts );
-			$insert_id = key( $widget_opts );
-		} else {
-			// None existing, start fresh.
-			$widget_opts = array( '_multiwidget' => 1 );
-			$insert_id   = 0;
-		}
-		// Add our settings to the stack.
-		$widget_opts[ ++$insert_id ] = $args;
-		// Add our widget!
-		$sidebars[ $sidebar ][] = "$name-$insert_id";
-
-		update_option( 'sidebars_widgets', $sidebars );
-		update_option( "widget_$name", $widget_opts );
-	}
-
-	public static function addWidgetsArea( $data ) {
-		add_action(
-			'widgets_init',
-			function () use ( $data ) {
-				register_sidebar(
-					array(
-						'name'          => $data['name'],
-						'id'            => $data['id'],
-						'before_widget' => '<div id="%1$s" class="widget %2$s">',
-						'after_widget'  => '</div>',
-						'before_title'  => '<h4>',
-						'after_title'   => '</h4>',
-					)
-				);
-
-				$active_widgets = get_option( 'sidebars_widgets' );
-				$index          = count( $active_widgets ) + 1;
-				if ( empty( $active_widgets[ $data['id'] ] ) && get_theme_mod( 'first_time_widget_' . $data['id'], true ) ) {
-					set_theme_mod( 'first_time_widget_' . $data['id'], false );
-
-					$widget_content = array(
-						'title'  => $data['title'],
-						'text'   => '<ul><li><a href="http://#">Documentation</a></li><li><a href="http://#">Forum</a></li><li><a href="http://#">FAQ</a></li><li><a href="http://#">Contact</a></li></ul>',
-						'filter' => false,
-					);
-
-					self::preSetWidget( $data['id'], 'text', $widget_content );
-				}
-
-			}
-		);
 	}
 
 	public static function getWidgetsArea( $id ) {
@@ -311,36 +240,5 @@ class Template {
 		}
 
 		return $results;
-	}
-
-	public static function loadThemeModPartial( $mod, $default = '', $data = null, $once = true ) {
-		if ( empty( $default ) ) {
-			$default = '[tag_companion_dir]/partials/header/default';
-		}
-
-		$template_file = \OnePageExpress\Companion::getThemeMod( $mod, $default );
-		$template_file = \OnePageExpress\Companion::filterDefault( $template_file );
-		$template_file = str_replace( '.php', '', $template_file ) . '.php';
-
-		if ( is_array( $data ) ) {
-			extract( $data );
-		}
-
-		// wordpess date_defaults
-		global $posts, $post, $wp_did_header, $wp_query, $wp_rewrite, $wpdb, $wp_version, $wp, $id, $comment, $user_ID;
-
-		if ( is_array( $wp_query->query_vars ) ) {
-			extract( $wp_query->query_vars, EXTR_SKIP );
-		}
-
-		if ( isset( $s ) ) {
-			$s = esc_attr( $s );
-		}
-
-		if ( $once ) {
-			require_once( $template_file );
-		} else {
-			require( $template_file );
-		}
 	}
 }

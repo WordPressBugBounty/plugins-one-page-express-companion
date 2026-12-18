@@ -7,7 +7,10 @@ class Customizer {
 	public $cpData      = null;
 	private $_companion = null;
 
-	private $globalScriptsPrinted = false;
+	// Print-once guards for the Customizer global data and the preview data ( static, as the CP__* constants were ).
+	private static $globalScriptPrinted  = false;
+	private static $previewScriptPrinted = false;
+
 	private $autoSetting          = false;
 
 	private $registeredTypes
@@ -89,20 +92,20 @@ class Customizer {
 
 				$ver = $self->companion()->version;
 
-				wp_enqueue_style( 'cp-fa-media-tab', $cssUrl . '/fa-tab.css', array(), $ver );
-				wp_enqueue_style( 'cp-customizer-base', $cssUrl . '/customizer.css', array(), $ver );
-				wp_enqueue_style( 'cp-customizer-spectrum', $cssUrl . '/libs/spectrum.css', array(), $ver );
+				wp_enqueue_style( 'one-page-express-companion-fa-media-tab', $cssUrl . '/fa-tab.css', array(), $ver );
+				wp_enqueue_style( 'one-page-express-companion-customizer', $cssUrl . '/customizer.css', array(), $ver );
+				wp_enqueue_style( 'one-page-express-companion-spectrum', $cssUrl . '/libs/spectrum.css', array(), $ver );
 				wp_enqueue_style( $self->companion()->getThemeSlug() . '_font-awesome', get_template_directory_uri() . '/assets/font-awesome/font-awesome.min.css', array(), $ver );
 
-				wp_enqueue_script( 'cp-customizer-spectrum', $jsUrl . '../libs/spectrum.js', array(), $ver, true );
-				wp_enqueue_script( 'cp-customizer-speakurl', $jsUrl . '../libs/speakingurl.js', array(), $ver, true );
-				wp_enqueue_script( 'cp-hooks-manager', $jsUrl . '../libs/hooks-manager.js', array(), $ver, true );
-				wp_enqueue_script( 'cp-customizer-base', $jsUrl . 'customizer-base.js', array(), $ver, true );
-				wp_enqueue_script( 'cp-customizer-utils', $jsUrl . 'customizer-utils.js', array(), $ver, true );
-				wp_enqueue_script( 'cp-customizer-support', $jsUrl . 'customizer-support.js', array(), $ver, true );
-				wp_enqueue_script( 'cp-fa-media-tab', $jsUrl . '/fa-tab.js', array( 'media-views' ), $ver, false );
-				wp_enqueue_script( 'cp-webfonts', $jsUrl . '/web-fonts.js', array( 'jquery' ), $ver, false );
-				wp_enqueue_script( 'cp-customizer-shortcodes-popup', $jsUrl . '/customizer-shortcodes-popup.js', array(), $ver, true );
+				wp_enqueue_script( 'one-page-express-companion-spectrum', $jsUrl . '../libs/spectrum.js', array(), $ver, true );
+				wp_enqueue_script( 'one-page-express-companion-speakingurl', $jsUrl . '../libs/speakingurl.js', array(), $ver, true );
+				wp_enqueue_script( 'one-page-express-companion-hooks-manager', $jsUrl . '../libs/hooks-manager.js', array(), $ver, true );
+				wp_enqueue_script( 'one-page-express-companion-customizer', $jsUrl . 'customizer-base.js', array(), $ver, true );
+				wp_enqueue_script( 'one-page-express-companion-deferred-thumbnails', $jsUrl . 'deferred-thumbnails.js', array( 'jquery', 'customize-controls', 'one-page-express-companion-hooks-manager' ), $ver, true );
+				wp_enqueue_script( 'one-page-express-companion-customizer-utils', $jsUrl . 'customizer-utils.js', array(), $ver, true );
+				wp_enqueue_script( 'one-page-express-companion-customizer-support', $jsUrl . 'customizer-support.js', array(), $ver, true );
+				wp_enqueue_script( 'one-page-express-companion-fa-media-tab', $jsUrl . '/fa-tab.js', array( 'media-views' ), $ver, false );
+				wp_enqueue_script( 'one-page-express-companion-shortcodes-popup', $jsUrl . '/customizer-shortcodes-popup.js', array(), $ver, true );
 
 				do_action( 'cloudpress\customizer\add_assets', $self );
 			}
@@ -139,7 +142,7 @@ class Customizer {
 					}
 				</style>
 				<script>
-					window.__isCPChangesetPreview = true;
+					window.onePageExpressCompanionChangesetPreview = true;
 				</script>
 					<?php
 			endif;
@@ -150,11 +153,11 @@ class Customizer {
 			'customize_controls_print_footer_scripts',
 			function () use ( $self ) {
 
-				if ( defined( 'CP__addGlobalScript' ) ) {
+				if ( Customizer::$globalScriptPrinted ) {
 					return;
 				}
 
-				define( 'CP__addGlobalScript', '1' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- existing CP__* guard constant shared with the theme / PRO.
+				Customizer::$globalScriptPrinted = true;
 
 				$globalData = apply_filters(
 					'cloudpress\customizer\global_data',
@@ -166,7 +169,6 @@ class Customizer {
 						'stylesheetURL'        => get_stylesheet_directory_uri(),
 						'includesURL'          => includes_url(),
 						'themeURL'             => get_template_directory_uri(),
-						'isMultipage'          => $self->companion()->isMultipage(),
 						'restURL'              => get_rest_url(),
                         'extend_nonce' => wp_create_nonce( 'extend_nonce' )
 					)
@@ -175,8 +177,8 @@ class Customizer {
 			<!-- CloudPress Companion Global Data START -->
 			<script type="text/javascript">
 				(function() {
-					parent.cpCustomizerGlobal = window.cpCustomizerGlobal = {
-						pluginOptions: <?php echo json_encode( $globalData ); ?>
+					parent.onePageExpressCompanionGlobal = window.onePageExpressCompanionGlobal = {
+						pluginOptions: <?php echo wp_json_encode( $globalData ); ?>
 					};
 				})();
 			</script>
@@ -197,19 +199,32 @@ class Customizer {
 				</div>
 			</div>
 
-				<?php $frontpage_cb = uniqid( 'cb_' ) . '_CreateFrontendPage'; ?>
+				<?php $frontpage_cb = uniqid( 'one_page_express_companion_' ) . '_CreateFrontendPage'; ?>
+			<?php
+			// Shown on inner pages that are not editable in the Customizer. Making them editable is not part of this
+			// plugin: with the free theme, an upgrade offer; with an older One Page Express PRO, a reminder to update
+			// the theme; a current One Page Express PRO adds its own card ( cloudpress\customizer\global_scripts ).
+			if ( \OnePageExpress\ProThemeUpdateNotice::isOutdatedPro() ) :
+				?>
+			<div class='reiki-needed-container' data-type="select">
+				<div class="description customize-section-description">
+					<span><?php echo esc_html( \OnePageExpress\ProThemeUpdateNotice::getMessage() ); ?></span>
+				</div>
+			</div>
+			<?php elseif ( ! \OnePageExpress\ProThemeUpdateNotice::isPro() ) : ?>
 			<div class='reiki-needed-container' data-type="select">
 				<div class="description customize-section-description">
 					<span><?php esc_html_e( 'Editing inner pages inside the Customizer is available in the PRO version of the theme', 'one-page-express-companion' ); ?>.</span>
 					<a href="//extendthemes.com/go/one-page-express-upgrade/#pricing" target="_blank" style="text-decoration:none;display:block;max-width: unset;" class="button button-orange reiki-needed select available-item-hover-button"><?php esc_html_e( 'Upgrade to PRO', 'one-page-express-companion' ); ?></a>
 				</div>
 			</div>
+			<?php endif; ?>
 			<script>
 				<?php echo esc_js( $frontpage_cb ); ?> = function() {
 					jQuery.post(
 						parent.ajaxurl, {
-							action: 'create_home_page',
-							create_home_page_nounce:  <?php echo wp_json_encode( wp_create_nonce( 'create_home_page_nounce' ) ); ?>
+							action: 'one_page_express_companion_create_home_page',
+							_wpnonce: <?php echo wp_json_encode( wp_create_nonce( 'one_page_express_companion_create_home_page' ) ); ?>
 						},
 						function(response) {
 							parent.window.location = (parent.window.location + "").split("?")[0];
@@ -225,28 +240,6 @@ class Customizer {
 				</div>
 			</div>
 
-				<?php $make_maintainable_cb = uniqid( 'cb_' ) . '_MakePageMaintainable'; ?>
-			<script>
-				<?php echo esc_js( $make_maintainable_cb ); ?> = function cp_open_page_in_customizer() {
-					var page = top.CP_Customizer.preview.data().pageID;
-					jQuery.post(ajaxurl, {
-						action: 'cp_open_in_customizer',
-						page: page,
-                        _wpnonce: '<?php echo esc_js( wp_create_nonce( 'cp_open_in_customizer_nonce' ) );?>'
-					}).done(function(response) {
-						window.location = response.trim();
-					});
-				}
-			</script>
-
-			<div class='reiki-needed-container' data-type="edit-this-page">
-				<div class="description customize-section-description">
-					<span><?php esc_html_e( 'This page is not marked as editable in Customizer', 'one-page-express-companion' ); ?>.</span>
-					<a onclick="<?php echo esc_attr( $make_maintainable_cb ); ?>()" class="reiki-needed edit-this-page available-item-hover-button"><?php esc_html_e( 'Make this page editable in customizer', 'one-page-express-companion' ); ?></a>
-				</div>
-			</div>
-
-
 				<?php do_action( 'cloudpress\customizer\global_scripts', $self ); ?>
 			<!-- CloudPress Companion Global Data END -->
 				<?php
@@ -261,10 +254,14 @@ class Customizer {
 
 		$ver = $this->_companion->version;
 
-		wp_enqueue_style( 'cp-customizer-spectrum', $cssUrl . '/libs/spectrum.css', array(), $ver );
-		wp_enqueue_style( 'cp-customizer-base', $cssUrl . '/preview.css', array(), $ver );
+		wp_enqueue_style( 'one-page-express-companion-spectrum', $cssUrl . '/libs/spectrum.css', array(), $ver );
+		wp_enqueue_style( 'one-page-express-companion-customizer', $cssUrl . '/preview.css', array(), $ver );
 
-		wp_enqueue_script( 'cp-customizer-preview', $jsUrl . '/preview.js', array( 'jquery', 'jquery-ui-sortable', 'customize-preview' ), $ver, false );
+		wp_enqueue_script( 'one-page-express-companion-preview', $jsUrl . '/preview.js', array( 'jquery', 'jquery-ui-sortable', 'customize-preview' ), $ver, false );
+
+		// Alias without a file of its own: One Page Express PRO ( theme, customizer/customizer.php ) declares its preview
+		// script as depending on this former handle name.
+		wp_register_script( 'cp-customizer-preview', false, array( 'one-page-express-companion-preview' ), $ver, false );
 	}
 
 	public function __autoSettingsOptions( $args, $setting ) {
@@ -306,11 +303,11 @@ class Customizer {
 	}
 
 	public function __previewScript( $wp_customize ) {
-		if ( defined( 'CP__previewScript' ) ) {
+		if ( Customizer::$previewScriptPrinted ) {
 			return;
 		}
 
-		define( 'CP__previewScript', '1' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- existing CP__* guard constant shared with the theme / PRO.
+		Customizer::$previewScriptPrinted = true;
 
 		$self = $this;
 
@@ -345,7 +342,7 @@ class Customizer {
 			<!-- CloudPress Companion Preview Data START -->
 			<script type="text/javascript">
 				(function() {
-					window.cpCustomizerPreview = <?php echo json_encode( $previewData ); ?>;
+					window.onePageExpressCompanionPreview = <?php echo wp_json_encode( $previewData ); ?>;
 					wp.customize.bind('preview-ready', function() {
 						if (document.readyState === 'complete') {
 							parent.postMessage('cloudpress_update_customizer', "*");

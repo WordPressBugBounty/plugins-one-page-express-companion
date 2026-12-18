@@ -54,6 +54,7 @@
                     var node = $(this).closest('.node-overlay').data().node;
                     $(this).find('[name=color]').spectrum("set", color.toString());
                     $(node).css('background-color', color.toString());
+                    $(this).closest('.cog-subitems').children('p.custom-color-note').remove();
                     $(this).closest('.cog.active').removeClass('active');
                     CP_Customizer.markSave();
                 },
@@ -64,6 +65,7 @@
                     $(this).find('[name=color]').spectrum("set", color.toString());
                     var node = $(this).closest('.node-overlay').data().node;
                     $(node).css('background-color', color.toString());
+                    $(this).closest('.cog-subitems').children('p.custom-color-note').remove();
                     $(this).closest('.cog.active').removeClass('active');
                     CP_Customizer.markSave();
                 }
@@ -107,17 +109,15 @@
 
                 if (colorPallete.indexOf(backgroundColor) !== -1) {
                     $(this).closest('.cog-subitems').removeClass('disabled');
+                    $(this).closest('.cog-subitems').children('p.custom-color-note').remove();
                     $(this).find('[name=color]').spectrum("set", $(node).css('background-color'));
 
                 } else {
-                    $(this).closest('.cog-subitems').addClass('disabled');
-                    var $reason = $(this).closest('.cog-subitems').children('p.disable-reason');
-
-                    if ($reason.length === 0) {
-                        $reason = $("<p class='disable-reason'>This section has a custom background color<br/>Background can be changed in PRO</p>");
-                        $(this).closest('.cog-subitems').prepend($reason);
+                    // A color from outside the palette: the palette stays usable and replaces it.
+                    $(this).closest('.cog-subitems').removeClass('disabled');
+                    if ($(this).closest('.cog-subitems').children('p.custom-color-note').length === 0) {
+                        $(this).closest('.cog-subitems').prepend($("<p class='custom-color-note'></p>").text('This section has a custom background color'));
                     }
-
                 }
 
                 // if ($(node).css('background-size') && $(node).css('background-size') === "cover") {

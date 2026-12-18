@@ -7,9 +7,9 @@
         '            </div>' +
         '            <div class="actions">' +
         '                <input type="hidden" value="<%= value %>" id="<%= id %>" />' +
-        '                <span title="<%= cpMultiImageTexts.changeTitle %>" class="open-right section-icon" onClick=\'CP_Customizer.openMediaBrowser("image", jQuery("#<%= id %>"))\'></span>' +
+        '                <span title="<%= onePageExpressCompanionMultiImageTexts.changeTitle %>" class="open-right section-icon" onClick=\'CP_Customizer.openMediaBrowser("image", jQuery("#<%= id %>"))\'></span>' +
         '                <% if(showRemove){ %>' +
-        '                    <span data-action="remove" title="<%= cpMultiImageTexts.deleteTitle %>" class="item-remove"></span>' +
+        '                    <span data-action="remove" title="<%= onePageExpressCompanionMultiImageTexts.deleteTitle %>" class="item-remove"></span>' +
         '                <% } %>' +
         '            </div>' +
         '            <script>' +
@@ -43,7 +43,7 @@
         if ($manager.data().max < 0 || $manager.data().max > data.length) {
             $manager.append('' +
                 '<div class="add-new-container">' +
-                '    <button type="button" data-action="add-new-item" class="button upload-button control-focus" >' + cpMultiImageTexts.addImage + '</button> ' +
+                '    <button type="button" data-action="add-new-item" class="button upload-button control-focus" >' + onePageExpressCompanionMultiImageTexts.addImage + '</button> ' +
                 '</div>');
         }
 

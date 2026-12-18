@@ -12,7 +12,6 @@ class Companion {
 	private $_customizer = null;
 
 	private $cpData        = array();
-	private $remoteDataURL = null;
 
 	private $theme     = null;
 	public $themeName  = null;
@@ -35,6 +34,9 @@ class Companion {
 		}
 
 		$this->path = $root;
+
+		// The homepage notice ( Restore / Keep ) also answers after a theme switch.
+		FrontPageRevertNotice::load();
 
 		if ( ! $this->isActiveThemeSupported() ) {
 			return;
@@ -81,14 +83,12 @@ class Companion {
 		\OnePageExpress\Customizer\Template::load( $this );
 		\OnePageExpress\Customizer\ThemeSupport::load();
 
-		add_action( 'wp_ajax_create_home_page', array( $this, 'createFrontPage' ) );
+		add_action( 'wp_ajax_one_page_express_companion_create_home_page', array( $this, 'createFrontPage' ) );
+		ProThemeUpdateNotice::load();
 
-		add_action( 'wp_ajax_cp_open_in_customizer', array( $this, 'openPageInCustomizer' ) );
-		add_action( 'wp_ajax_cp_shortcode_refresh', array( $this, 'shortcodeRefresh' ) );
+		add_action( 'wp_ajax_one_page_express_companion_shortcode_refresh', array( $this, 'shortcodeRefresh' ) );
 
 		add_filter( 'page_row_actions', array( $this, 'addEditInCustomizer' ), 0, 2 );
-
-		add_action( 'admin_footer', array( $this, 'addAdminScripts' ) );
 
 		add_action( 'media_buttons', array( $this, 'addEditInCustomizerPageButtons' ) );
 
@@ -96,9 +96,6 @@ class Companion {
 
 		// loadKirkiCss Output Components;
 		$this->setKirkiOutputFields();
-
-		// look for google fonts
-		$this->addGoogleFonts();
 
 		do_action( 'cloudpress\companion\ready', $this );
 
@@ -121,64 +118,52 @@ class Companion {
 			network_admin_url( 'customize.php' )
 		);
 
-		ob_start();
-		?>
-		<style>
-			.components-button.edit-in-customizer-extendthemes {
-				background-image: linear-gradient(140deg, rgba(244, 59, 71, 1) 0, rgba(69, 58, 148, 1) 100%);
-				color: #fff !important;
-				line-height: 1;
-				height: 33px;
-			}
-
-			.components-button.edit-in-customizer-extendthemes:hover,
-			.components-button.edit-in-customizer-extendthemes:active,
-			.components-button.edit-in-customizer-extendthemes:focus {
-				color: #fff !important;
-				box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #1e1e1e !important;
-			}
-		</style>
-		<?php
 		// Through the editor stylesheet: echoed here ( enqueue_block_editor_assets runs before wp-admin sends its
-		// headers ) the <style> landed before <!DOCTYPE> and caused "headers already sent".
-		//phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags
-		wp_add_inline_style( 'wp-edit-post', strip_tags( ob_get_clean() ) );
+		// headers ) a <style> landed before <!DOCTYPE> and caused "headers already sent".
+		$css = <<<'CSS'
+.components-button.edit-in-customizer-extendthemes {
+	background-image: linear-gradient(140deg, rgba(244, 59, 71, 1) 0, rgba(69, 58, 148, 1) 100%);
+	color: #fff !important;
+	line-height: 1;
+	height: 33px;
+}
 
-		ob_start();
-		?>
+.components-button.edit-in-customizer-extendthemes:hover,
+.components-button.edit-in-customizer-extendthemes:active,
+.components-button.edit-in-customizer-extendthemes:focus {
+	color: #fff !important;
+	box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #1e1e1e !important;
+}
+CSS;
+		wp_add_inline_style( 'wp-edit-post', $css );
 
-		<script>
-			(function(_) {
-				var label = <?php echo wp_json_encode( esc_html( $label ) ); ?>;
-				var url = <?php echo wp_json_encode( $url ); ?>;
+		$script = <<<'JS'
+(function(label, url) {
+	var timer = null;
+	var addButton = function () {
+	    timer = null;
+	    // .editor-header__toolbar: the editor's header in current WordPress; .edit-post-header-toolbar in older versions.
+	    var toolbar = document.querySelector('.editor-header__toolbar, .edit-post-header-toolbar');
+	    if (toolbar instanceof HTMLElement && !toolbar.querySelector('.components-button.edit-in-customizer-extendthemes')) {
+	        var link = document.createElement('a');
 
-				var createButton = _.throttle(() => {
-					var toolbar = document.querySelector('.edit-post-header-toolbar');
-					if (toolbar instanceof HTMLElement) {
-						if (!toolbar.querySelector('.components-button.edit-in-customizer-extendthemes')) {
-							var link = document.createElement('a');
+	        link.textContent = label;
+	        link.href = url;
+	        link.setAttribute('class', 'components-button edit-in-customizer-extendthemes');
+	        toolbar.appendChild(link);
+	    }
+	};
 
-							link.textContent = label;
-							link.href = url;
-							link.setAttribute('class', 'components-button edit-in-customizer-extendthemes');
-							toolbar.appendChild(link);
+	// Without lodash ( the block editor no longer loads it ): at most one check every 100 ms.
+	wp.data.subscribe(function () {
+	    if (!timer) {
+	        timer = setTimeout(addButton, 100);
+	    }
+	});
+JS;
+		$script .= "\n})(" . wp_json_encode( esc_html( $label ) ) . ', ' . wp_json_encode( $url ) . ');';
 
-						}
-					} else {
-						createButton();
-					}
-				}, 100);
-
-				wp.data.subscribe(() => createButton());
-			})(lodash);
-		</script>
-		<?php
-
-		$script = str_replace( "\n\t\t", "\n", ob_get_clean() );
-
-		// wp_strip_all_tags() would also drop the script body, strip_tags() only removes the <script> wrapper.
-		//phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags
-		wp_add_inline_script( 'wp-block-editor', strip_tags( $script ), 'after' );
+		wp_add_inline_script( 'wp-block-editor', $script, 'after' );
 	}
 
 
@@ -246,57 +231,7 @@ class Companion {
 	public function requireCPData( $filter = true ) {
 		$cpData = get_theme_mod( 'theme_options', null );
 		if ( ! $cpData ) {
-			$site = site_url();
-			$site = preg_replace( '/http(s)?:\/\//', '', $site );
-			$key  = get_theme_mod( 'theme_pro_key', 'none' );
-
 			$cpData = $this->loadJSON( $this->themeDataPath( '/data.json' ) );
-
-			if ( ! $cpData ) {
-				if ( $this->remoteDataURL ) {
-					require_once ABSPATH . WPINC . '/pluggable.php';
-
-					$url = $this->remoteDataURL . '/' . $this->themeSlug;
-
-					// allow remote url
-					add_filter(
-						'http_request_args',
-						function ( $r, $_url ) use ( $url ) {
-							if ( $url === $_url ) {
-								$r['reject_unsafe_urls'] = false;
-							}
-
-							return $r;
-						},
-						10,
-						2
-					);
-
-					$data = wp_safe_remote_get(
-						$url,
-						array(
-							'method'      => 'GET',
-							'timeout'     => 45,
-							'redirection' => 5,
-							'blocking'    => true,
-							'httpversion' => '1.0',
-							'body'        => array(
-								'site' => $site,
-								'key'  => $key,
-							),
-						)
-					);
-					if ( $data instanceof \WP_Error ) {
-						//TODO: Add a nicer message here
-						ob_get_clean();
-						wp_die( 'There was an issue connecting to the theme server. Please contact the theme support!' );
-					} else {
-						//TODO: Load remote data
-						// $cpData = {};
-						// set_theme_mod('theme_options',$this->cpData);
-					}
-				}
-			}
 		}
 
 		if ( $filter ) {
@@ -375,10 +310,6 @@ class Companion {
 		return $protected;
 	}
 
-	public function isMultipage() {
-		 return $this->getCustomizerData( 'theme_type' ) === 'multipage';
-	}
-
 	public function getCurrentPageId() {
 		global $post;
 		$post_id = ( $post && property_exists( $post, 'ID' ) ) ? $post->ID : false;
@@ -401,8 +332,11 @@ class Companion {
 		if ( function_exists( 'pll_get_post' ) && function_exists( 'pll_default_language' ) ) {
 			$slug      = pll_default_language( 'slug' );
 			$defaultID = pll_get_post( $post_id, $slug );
-			$sourceID  = isset( $_REQUEST['from_post'] ) ? absint( $_REQUEST['from_post'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only, Polylang "new translation" source post id.
-			$defaultID = $defaultID ? $defaultID : $sourceID;
+
+			// The translation does not exist yet: the source page of Polylang's "add translation" link.
+			if ( ! $defaultID ) {
+				$defaultID = $this->translationSourceFromRequest( 'from_post' );
+			}
 
 			if ( $defaultID && ( $defaultID !== $post_id ) ) {
 				$result = call_user_func( $callback, $defaultID );
@@ -413,17 +347,31 @@ class Companion {
 			$defaultLanguage = $sitepress->get_default_language();
 			global $wpdb;
 
-			$sourceTRID = isset( $_REQUEST['trid'] ) ? absint( $_REQUEST['trid'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only, WPML "new translation" trid.
-			$trid       = $sitepress->get_element_trid( $post_id );
-			$trid       = $trid ? $trid : $sourceTRID;
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads WPML's own icl_translations table ( no WP API for it ), prepared query.
-			$defaultID  = $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT element_id FROM {$wpdb->prefix}icl_translations WHERE trid=%d AND language_code=%s",
-					$trid,
-					$defaultLanguage
-				)
-			);
+			$trid           = $sitepress->get_element_trid( $post_id );
+			$trid_requested = false;
+
+			// The translation does not exist yet: the translation group of WPML's "add translation" link.
+			if ( ! $trid ) {
+				$trid           = $this->translationSourceFromRequest( 'trid' );
+				$trid_requested = true;
+			}
+
+			$defaultID = null;
+			if ( $trid ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads WPML's own icl_translations table ( no WP API for it ), prepared query.
+				$defaultID = $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT element_id FROM {$wpdb->prefix}icl_translations WHERE trid=%d AND language_code=%s",
+						$trid,
+						$defaultLanguage
+					)
+				);
+			}
+
+			// A page found through a requested translation group is used only if the user can edit it.
+			if ( $defaultID && $trid_requested && ! current_user_can( 'edit_post', (int) $defaultID ) ) {
+				$defaultID = null;
+			}
 
 			if ( $defaultID && ( $defaultID !== $post_id ) ) {
 				$result = call_user_func( $callback, $defaultID );
@@ -431,6 +379,40 @@ class Companion {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * The source of a translation that does not exist yet, as sent by the "add translation" link of a multilingual
+	 * plugin ( Polylang: from_post, WPML: trid ). The value is used only on the new post screen in wp-admin; the
+	 * Polylang link must carry its own nonce ( new-post-translation ) and the source page must be one the user can
+	 * edit ( WPML's group is checked by the caller, on the page it resolves to ). Anywhere else the request is
+	 * ignored, so a request cannot make isFrontPage() write the front page meta of another page.
+	 *
+	 * @param string $key from_post or trid.
+	 *
+	 * @return int 0 when there is no usable value.
+	 */
+	private function translationSourceFromRequest( $key ) {
+		global $pagenow;
+
+		if ( ! is_admin() || 'post-new.php' !== $pagenow || ! isset( $_GET[ $key ] ) ) {
+			return 0;
+		}
+
+		if ( 'from_post' === $key ) {
+			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+			if ( ! wp_verify_nonce( $nonce, 'new-post-translation' ) ) {
+				return 0;
+			}
+		}
+
+		$value = absint( wp_unslash( $_GET[ $key ] ) );
+
+		if ( $value && 'from_post' === $key && ! current_user_can( 'edit_post', $value ) ) {
+			return 0;
+		}
+
+		return $value;
 	}
 
 	public function isFrontPage( $post_id = false ) {
@@ -481,16 +463,18 @@ class Companion {
 		return dirname( $this->path );
 	}
 
+	/**
+	 * The companion's root URL, derived from its main file: plugin_dir_url() for the plugin. A copy bundled inside a
+	 * theme gets its path relative to the theme folder appended to the theme URL ( no ABSPATH arithmetic ).
+	 *
+	 * @return string
+	 */
 	public function rootURL() {
-		 $templateDir = wp_normalize_path( get_stylesheet_directory() );
-		$pluginDir    = wp_normalize_path( plugin_dir_path( $this->path ) );
-		$path         = wp_normalize_path( $this->path );
-		$url          = site_url();
-		if ( strpos( $path, $templateDir ) === 0 ) {
-			$path = dirname( $path );
-			$abs  = wp_normalize_path( ABSPATH );
-			$path = str_replace( $abs, '/', $path );
-			$url  = get_stylesheet_directory_uri() . $path;
+		$templateDir = untrailingslashit( wp_normalize_path( get_stylesheet_directory() ) );
+		$rootDir     = wp_normalize_path( dirname( $this->path ) );
+
+		if ( strpos( $rootDir . '/', $templateDir . '/' ) === 0 ) {
+			$url = get_stylesheet_directory_uri() . substr( $rootDir, strlen( $templateDir ) );
 		} else {
 			$url = plugin_dir_url( $this->path );
 		}
@@ -549,11 +533,86 @@ class Companion {
 		}
 	}
 
+	/**
+	 * Plugin activation.
+	 *
+	 * - The admin clicked the theme's "Install the predesigned homepage" button just before ( the theme saves
+	 *   FrontPageRevertNotice::CONSENT_TRANSIENT ): the companion's front page is set as the homepage.
+	 * - Otherwise, on a site that already shows a published page as its homepage, nothing is created and nothing is
+	 *   changed; a notice offers the companion's front page ( FrontPageRevertNotice::OFFER_OPTION ), and it can also
+	 *   be set from the Customizer ( "Activate One Page Express Front Page", createFrontPage() ).
+	 * - On a site that shows the latest posts ( or a page that is not published any more ), the companion's front
+	 *   page is set as the homepage.
+	 *
+	 * Every change saves the Reading settings first, and a notice lets the admin restore them. Same model as
+	 * Colibri Page Builder. wp.org closure notice 2026-12-08, #10a.
+	 *
+	 * @return \WP_Post|null the page set as front page now, or null when nothing was changed
+	 */
+	public function createFrontPageOnActivation() {
+		$consent = FrontPageRevertNotice::consumeConsent();
+
+		if ( ! $consent && $this->siteHasFrontPage() ) {
+			if ( ! $this->isFrontPageTheHomepage() ) {
+				FrontPageRevertNotice::offerFrontPage();
+			}
+
+			return null;
+		}
+
+		return $this->__createFrontPage();
+	}
+
+	/**
+	 * The companion's front page is the site's homepage.
+	 *
+	 * @return bool
+	 */
+	public function isFrontPageTheHomepage() {
+		$page = $this->getFrontPage();
+
+		return $page
+			&& 'page' === get_option( 'show_on_front' )
+			&& intval( get_option( 'page_on_front' ) ) === intval( $page->ID );
+	}
+
+	/**
+	 * The site already shows a published page as its homepage.
+	 *
+	 * @return bool
+	 */
+	public function siteHasFrontPage() {
+		if ( 'page' !== get_option( 'show_on_front' ) ) {
+			return false;
+		}
+
+		$page_id = intval( get_option( 'page_on_front' ) );
+		$page    = $page_id ? get_post( $page_id ) : null;
+
+		return $page && 'page' === $page->post_type && 'publish' === $page->post_status;
+	}
+
+	/**
+	 * Creates the companion's front page, or reuses it, and sets it as the homepage ( Settings > Reading ).
+	 *
+	 * Every path that gets here saves the Reading settings first ( show_on_front, page_on_front, page_for_posts ), so
+	 * the admin sees the homepage notice and can restore the previous homepage ( FrontPageRevertNotice ). Nothing is
+	 * saved when the companion's page is already the homepage: nothing changes then, so there is no notice.
+	 *
+	 * @return \WP_Post|null
+	 */
 	public function __createFrontPage() {
 		$page = $this->getFrontPage();
 
-		update_option( $this->themeSlug . '_companion_old_show_on_front', get_option( 'show_on_front' ) );
-		update_option( $this->themeSlug . '_companion_old_page_on_front', get_option( 'page_on_front' ) );
+		// The offer to use the companion's front page is answered by this change.
+		FrontPageRevertNotice::discardOffer();
+
+		if ( ! $this->isFrontPageTheHomepage() ) {
+			FrontPageRevertNotice::backupReadingSettings();
+		}
+
+		// The companion's own Reading settings change: it does not answer the homepage notice.
+		FrontPageRevertNotice::beginOwnChange();
 
 		if ( ! $page ) {
 			$content = apply_filters( 'cloudpress\companion\front_page_content', '', $this );
@@ -570,6 +629,8 @@ class Companion {
 					'post_content'   => $content,
 				)
 			);
+
+			$page = get_post( $post_id );
 
 			set_theme_mod( $this->themeSlug . '_page_content', $content );
 			update_option( 'show_on_front', 'page' );
@@ -596,27 +657,95 @@ class Companion {
 			update_option( 'page_on_front', $page->ID );
 			update_post_meta( $page->ID, 'is_' . $this->themeSlug . '_front_page', '1' );
 		}
+
+		FrontPageRevertNotice::endOwnChange();
+
+		return $page;
 	}
 
 	public function createFrontPage() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- this is the nonce, verified right below.
-		$nonce = isset( $_POST['create_home_page_nounce'] ) ? sanitize_text_field( wp_unslash( $_POST['create_home_page_nounce'] ) ) : '';
-		if ( ! wp_verify_nonce( $nonce, 'create_home_page_nounce' ) ) {
-			die();
-		}
+		check_ajax_referer( 'one_page_express_companion_create_home_page' );
 
-		if ( ! current_user_can( 'edit_theme_options' ) ) {
+		// It changes the Reading settings (show_on_front, page_on_front, page_for_posts): same capability as core.
+		if ( ! current_user_can( 'manage_options' ) ) {
 			die();
 		}
 
 		$this->__createFrontPage();
 	}
 
+	/**
+	 * Plugin deactivation: puts back the Reading settings saved before the companion set its front page, all three,
+	 * when the admin has not answered the homepage notice yet and the companion's page is still the homepage.
+	 * Otherwise nothing is changed ( FrontPageRevertNotice::restoreOnDeactivation ).
+	 */
 	public function restoreFrontPage() {
-		if ( $this->getFrontPage() ) {
-			update_option( 'show_on_front', get_option( $this->themeSlug . '_companion_old_show_on_front' ) );
-			update_option( 'page_on_front', get_option( $this->themeSlug . '_companion_old_page_on_front' ) );
+		$had_backup = null !== FrontPageRevertNotice::getBackup();
+
+		FrontPageRevertNotice::restoreOnDeactivation( $this->getFrontPage() );
+
+		$this->restoreLegacyReadingSettings( ! $had_backup );
+		FrontPageRevertNotice::discardOffer();
+	}
+
+	/**
+	 * Companion versions before the closure notice saved only show_on_front and page_on_front, in
+	 * {theme}_companion_old_show_on_front / {theme}_companion_old_page_on_front, and put them back on deactivation.
+	 * For a site activated with such a version: when $apply is true and the companion's front page is still the
+	 * homepage, the saved values are put back ( a saved page only while it is still published ); then the two
+	 * options are removed. A homepage the admin chose since is left as it is.
+	 *
+	 * @param bool $apply
+	 */
+	public function restoreLegacyReadingSettings( $apply ) {
+		$show_option = $this->themeSlug . '_companion_old_show_on_front';
+		$page_option = $this->themeSlug . '_companion_old_page_on_front';
+
+		$show_on_front = get_option( $show_option, null );
+		$page_on_front = intval( get_option( $page_option, 0 ) );
+
+		if ( null === $show_on_front && ! $page_on_front ) {
+			return;
 		}
+
+		if ( $apply && $this->isFrontPageTheHomepage() ) {
+			$front_page = $this->getFrontPage();
+			$saved_page = $page_on_front ? get_post( $page_on_front ) : null;
+
+			FrontPageRevertNotice::beginOwnChange();
+			if ( 'posts' === $show_on_front ) {
+				update_option( 'show_on_front', 'posts' );
+			} elseif ( 'page' === $show_on_front && $saved_page && 'page' === $saved_page->post_type
+				&& 'publish' === $saved_page->post_status && intval( $saved_page->ID ) !== intval( $front_page->ID ) ) {
+				update_option( 'page_on_front', $page_on_front );
+			}
+			FrontPageRevertNotice::endOwnChange();
+		}
+
+		delete_option( $show_option );
+		delete_option( $page_option );
+	}
+
+	/**
+	 * Whether the current user may change a post through the companion ( page_content saves and autosaves ) or
+	 * through the One Page Express PRO theme ( making an inner page editable ): an existing post of an editable type
+	 * ( page by default, one_page_express_companion_editable_post_types ) that the user can edit.
+	 *
+	 * @param mixed $post_id
+	 *
+	 * @return bool
+	 */
+	public static function userCanEditPage( $post_id ) {
+		$post_id = is_numeric( $post_id ) ? absint( $post_id ) : 0;
+		$post    = $post_id ? get_post( $post_id ) : null;
+
+		if ( ! $post ) {
+			return false;
+		}
+
+		$editablePostTypes = (array) apply_filters( 'one_page_express_companion_editable_post_types', array( 'page' ) );
+
+		return in_array( $post->post_type, $editablePostTypes, true ) && current_user_can( 'edit_post', $post->ID );
 	}
 
 	public function addEditInCustomizer( $actions, $post ) {
@@ -629,7 +758,7 @@ class Companion {
 
 		$actions = array_merge(
 			array(
-				'cp_page_builder' => '<a href="' . esc_attr( $url ) . '">' . one_page_express_get_edit_in_one_page_express_label() . '</a>',
+				'one_page_express_companion_edit' => '<a href="' . esc_url( $url ) . '">' . esc_html( one_page_express_get_edit_in_one_page_express_label() ) . '</a>',
 			),
 			$actions
 		);
@@ -649,167 +778,13 @@ class Companion {
 				network_admin_url( 'customize.php' )
 			);
 
-			echo '<a href="' . esc_attr( $url ) . '" class="button button-primary">' . esc_html( one_page_express_get_edit_in_one_page_express_label() ) . '</a>';
+			echo '<a href="' . esc_url( $url ) . '" class="button button-primary">' . esc_html( one_page_express_get_edit_in_one_page_express_label() ) . '</a>';
 		}
-	}
-
-	public function addAdminScripts() {
-		if ( $this->isMultipage() ) {
-			global $post;
-			if ( ! $post ) {
-				return;
-			}
-			$title_placeholder = apply_filters( 'enter_title_here', __( 'Enter title here', 'one-page-express-companion' ), $post ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core hook.
-
-			?>
-			<style>
-				input[name=new-page-name-val] {
-					padding: 3px 8px;
-					font-size: 1.7em;
-					line-height: 100%;
-					height: 1.7em;
-					width: 100%;
-					outline: none;
-					margin: 0 0 3px;
-					background-color: #fff;
-					border-style: solid;
-					border-color: #c3c3c3;
-					border-width: 1px;
-					margin-bottom: 10px;
-					margin-top: 10px;
-				}
-
-				input[name=new-page-name-val].error {
-					border-color: #f39e9e;
-					border-style: solid;
-					color: #f39e9e;
-				}
-
-				h1.cp-open-in-custmizer {
-					font-size: 23px;
-					font-weight: 400;
-					margin: 0;
-					padding: 9px 0 4px 0;
-					line-height: 29px;
-				}
-			</style>
-			<div style="display: none;" id="open_page_in_customizer_set_name">
-				<h1 class="cp-open-in-custmizer"><?php esc_html_e( 'Set a name for the new page', 'one-page-express-companion' ); ?></h1>
-				<input placeholder="<?php echo esc_attr( $title_placeholder ); ?>" class="" name="new-page-name-val" />
-				<button class="button button-primary" name="new-page-name-save"> <?php esc_html_e( 'Set Page Name', 'one-page-express-companion' ); ?></button>
-			</div>
-			<script>
-				function cp_open_page_in_customizer(page) {
-
-					var isAutodraft = jQuery('[name="original_post_status"]').length ? jQuery('[name="original_post_status"]').val() === "auto-draft" : false;
-
-					function doAjaxCall(pageName) {
-						var data = {
-							action: 'cp_open_in_customizer',
-							page: page,
-                            _wpnonce: '<?php echo esc_js( wp_create_nonce( 'cp_open_in_customizer_nonce' ) );?>'
-						};
-
-						if (pageName) {
-							data['page_name'] = pageName;
-						}
-
-						jQuery.post(ajaxurl, data).done(function(response) {
-
-							window.location = response.trim();
-						});
-					}
-
-					if (isAutodraft) {
-
-						alert("<?php echo esc_js( __( 'Page needs to be published before editing it in customizer', 'one-page-express-companion' ) ); ?>");
-						return;
-
-						var title = jQuery('[name="post_title"]').val();
-						tb_show('Set Page Name', '#TB_inline?inlineId=open_page_in_customizer_set_name&height=150', false);
-						var TB_Window = jQuery('#TB_window').height('auto');
-
-						var titleInput = TB_Window.find('[name="new-page-name-val"]');
-
-						titleInput.val(title).on('keypress', function() {
-							jQuery(this).removeClass('error');
-						});
-
-						TB_Window.find('[name="new-page-name-save"]').off('click').on('click', function() {
-							var newTitle = titleInput.val().trim();
-							if (newTitle.length == 0) {
-								titleInput.addClass('error');
-								return;
-							} else {
-								doAjaxCall(newTitle);
-							}
-						});
-
-					} else {
-						doAjaxCall();
-					}
-
-				}
-			</script>
-			<?php
-
-		}
-	}
-
-	public function openPageInCustomizer() {
-        check_ajax_referer('cp_open_in_customizer_nonce');
-        if ( ! is_user_logged_in() || ! current_user_can( 'edit_theme_options' ) ) {
-            die();
-        }
-		$post_id = isset( $_REQUEST['page'] ) ? intval( $_REQUEST['page'] ) : 0;
-
-		$post = get_post( $post_id );
-
-		if ( $post ) {
-
-			if ( $post->post_status === 'auto-draft' || $post->post_status === 'draft' ) {
-
-				wp_publish_post( $post_id );
-
-				// wp_update_post() expects slashed data, so the request value is passed on still slashed ( as before ).
-				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-				$title    = isset( $_REQUEST['page_name'] ) ? wp_kses_post( $_REQUEST['page_name'] ) : sprintf(
-					/* translators: %s: current date and time ( UTC ) */
-					__( 'Untitled Page - %s', 'one-page-express-companion' ),
-					gmdate( 'Y-m-d H:i:s' )
-				);
-				$new_slug = sanitize_title( $title );
-				wp_update_post(
-					array(
-						'ID'         => $post_id,
-						'post_title' => $title,
-						'post_name'  => $new_slug, // do your thing here
-					)
-				);
-			}
-
-			$isMarked = get_post_meta( $post_id, 'is_' . $this->themeSlug . '_maintainable_page', true );
-
-			if ( ! intval( $isMarked ) ) {
-				update_post_meta( $post_id, 'is_' . $this->themeSlug . '_maintainable_page', '1' );
-				$template = get_post_meta( $post_id, '_wp_page_template', true );
-				if ( ! $template || $template === 'default' ) {
-					update_post_meta( $post_id, '_wp_page_template', 'full-width-page.php' );
-				}
-			}
-		}
-
-		$url = $this->get_page_link( $post_id );
-
-		?>
-		<?php echo esc_url( admin_url( 'customize.php' ) ); ?>?url=<?php echo esc_url( $url ); ?>
-		<?php
-
-		exit;
 	}
 
 	public function get_page_link( $post_id ) {
 		global $sitepress;
+		$url = false;
 		if ( $sitepress ) {
 			$url           = get_page_link( $post_id );
 			$args          = array(
@@ -825,6 +800,19 @@ class Companion {
 		}
 
 		return $url;
+	}
+
+	/**
+	 * Whether the text sent to one_page_express_companion_shortcode_refresh contains a registered shortcode. Any registered shortcode
+	 * is rendered, as the page will render it: the request is the Customizer's own ( preview nonce ) and needs
+	 * edit_theme_options, whose users can place any shortcode in the content anyway.
+	 *
+	 * @param string $shortcode
+	 *
+	 * @return bool
+	 */
+	private function isRefreshableShortcode( $shortcode ) {
+		return (bool) preg_match( '/' . get_shortcode_regex() . '/', (string) $shortcode );
 	}
 
 	private function sanitizeShortcodeQuery( $query ) {
@@ -853,7 +841,7 @@ class Companion {
 		$post_types = get_post_types();
 
 		// sanitize paramaters
-		$query_args['p']        = is_scalar( $query_args['p'] ) ? absint( $query_args['page_id'] ) : null;
+		$query_args['p']        = is_scalar( $query_args['p'] ) ? absint( $query_args['p'] ) : null;
 		$query_args['page_id']  = is_scalar( $query_args['page_id'] ) ? absint( $query_args['page_id'] ) : null;
 		$query_args['pagename'] = is_string( $query_args['pagename'] ) ? sanitize_title( $query_args['pagename'] ) : null;
 		$query_args['name']     = is_string( $query_args['name'] ) ? sanitize_title( $query_args['name'] ) : null;
@@ -883,7 +871,7 @@ class Companion {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- base64 payload, sanitized with wp_kses_post() after decoding.
 		$shortcode = isset( $_REQUEST['shortcode'] ) ? wp_kses_post( base64_decode( wp_unslash( $_REQUEST['shortcode'] ) ) ) : false;
 
-		if ( ! $shortcode ) {
+		if ( ! $shortcode || ! $this->isRefreshableShortcode( $shortcode ) ) {
 			die();
 		}
 
@@ -896,29 +884,6 @@ class Companion {
 
 		echo do_shortcode( $shortcode );
 		die();
-	}
-
-	public function addGoogleFonts() {
-		$self = $this;
-
-		/**
-		 * Add preconnect for Google Fonts.
-		 */
-		add_filter(
-			'wp_resource_hints',
-			function ( $urls, $relation_type ) use ( $self ) {
-				if ( wp_style_is( $self->getThemeSlug() . '-fonts', 'queue' ) && 'preconnect' === $relation_type ) {
-					$urls[] = array(
-						'href' => 'https://fonts.gstatic.com',
-						'crossorigin',
-					);
-				}
-
-				return $urls;
-			},
-			10,
-			2
-		);
 	}
 
 	// SINGLETON
@@ -962,7 +927,7 @@ class Companion {
 
 			$key = 'CP_AUTO_SETTING[' . $mod . ']';
 			if ( isset( $settings[ $key ] ) ) {
-				return $settings[ $key ];
+				return self::ksesPreviewValue( $settings[ $key ], $key );
 			} else {
 				$exists = apply_filters( 'cloudpress\customizer\temp_mod_exists', false, $mod );
 				if ( $exists ) {
@@ -1009,9 +974,120 @@ class Companion {
 		return $result;
 	}
 
+	/**
+	 * A Customizer preview value printed as HTML, passed through kses when its author may not post unfiltered
+	 * HTML, as post content is when the changeset is published. Anyone with a changeset's UUID can load its
+	 * preview, so the author is not the visitor: a value posted with this request is the current user's,
+	 * a value read from the changeset belongs to the user who saved it there.
+	 *
+	 * @param mixed  $value
+	 * @param string $setting_id Customizer setting id ( page_content, CP_AUTO_SETTING[<mod>] ).
+	 *
+	 * @return mixed
+	 */
+	public static function ksesPreviewValue( $value, $setting_id ) {
+		if ( ( ! is_string( $value ) && ! is_array( $value ) ) || self::previewAuthorCanUnfilteredHtml( $setting_id ) ) {
+			return $value;
+		}
+
+		$allowed_html = self::previewAllowedHtml();
+
+		return map_deep(
+			$value,
+			function ( $item ) use ( $allowed_html ) {
+				return is_string( $item ) ? wp_kses( $item, $allowed_html ) : $item;
+			}
+		);
+	}
+
+	/**
+	 * The HTML allowed in post content ( wp_kses_allowed_html( 'post' ) ) plus what the bundled sections use
+	 * and the post list lacks: the inline SVG of the counters sections ( svg / circle, presentation attributes
+	 * only: no href, no event handlers ) and the hover-fx / is-hovered attributes of the hover effects.
+	 *
+	 * @return array
+	 */
+	public static function previewAllowedHtml() {
+		$allowed = wp_kses_allowed_html( 'post' );
+
+		$svg_presentation = array(
+			'class'             => true,
+			'style'             => true,
+			'transform'         => true,
+			'fill'              => true,
+			'stroke'            => true,
+			'stroke-width'      => true,
+			'stroke-linecap'    => true,
+			'stroke-dasharray'  => true,
+			'stroke-dashoffset' => true,
+			'data-*'            => true,
+		);
+
+		$allowed['svg']    = array_merge(
+			$svg_presentation,
+			array(
+				'viewbox'             => true,
+				'width'               => true,
+				'height'              => true,
+				'xmlns'               => true,
+				'preserveaspectratio' => true,
+				'aria-hidden'         => true,
+				'role'                => true,
+			)
+		);
+		$allowed['circle'] = array_merge(
+			$svg_presentation,
+			array(
+				'cx' => true,
+				'cy' => true,
+				'r'  => true,
+			)
+		);
+
+		if ( isset( $allowed['div'] ) && is_array( $allowed['div'] ) ) {
+			$allowed['div']['hover-fx']   = true;
+			$allowed['div']['is-hovered'] = true;
+		}
+
+		return $allowed;
+	}
+
+	/**
+	 * Whether the author of a Customizer preview value may post unfiltered HTML ( see ksesPreviewValue() ).
+	 *
+	 * @param string $setting_id
+	 *
+	 * @return bool
+	 */
+	private static function previewAuthorCanUnfilteredHtml( $setting_id ) {
+		global $wp_customize;
+
+		if ( ! ( $wp_customize instanceof \WP_Customize_Manager ) ) {
+			return current_user_can( 'unfiltered_html' );
+		}
+
+		// Values posted with this request ( core keeps them only for users who can customize ).
+		$posted = $wp_customize->unsanitized_post_values( array( 'exclude_changeset' => true ) );
+		if ( array_key_exists( $setting_id, $posted ) ) {
+			return current_user_can( 'unfiltered_html' );
+		}
+
+		// Values saved in the changeset: core records the user who saved each setting.
+		$changeset = $wp_customize->changeset_data();
+		foreach ( array( $wp_customize->get_stylesheet() . '::' . $setting_id, $setting_id ) as $key ) {
+			if ( isset( $changeset[ $key ] ) && is_array( $changeset[ $key ] ) && array_key_exists( 'value', $changeset[ $key ] ) ) {
+				return ! empty( $changeset[ $key ]['user_id'] ) && user_can( (int) $changeset[ $key ]['user_id'], 'unfiltered_html' );
+			}
+		}
+
+		return false;
+	}
+
 	public static function echoMod( $mod, $default = false ) {
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme mods printed by the theme templates hold HTML content edited in the Customizer, escaping would change the page output.
-		echo self::getThemeMod( $mod, $default );
+		// No caller in the companion or the One Page Express themes; kept for templates that may still call it. The
+		// value is builder HTML edited in the Customizer: same allowed list as the preview.
+		$value = self::getThemeMod( $mod, $default );
+		echo wp_kses( is_scalar( $value ) ? (string) $value : '', self::previewAllowedHtml() );
 	}
 
 	public static function echoURLMod( $mod, $default = false ) {

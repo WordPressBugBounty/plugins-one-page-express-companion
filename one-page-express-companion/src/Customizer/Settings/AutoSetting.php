@@ -6,7 +6,8 @@ class AutoSetting extends \OnePageExpress\Customizer\BaseSetting {
 
 
 	const TYPE            = 'cp_auto_setting';
-	const SETTING_PATTERN = '/CP_AUTO_SETTING\[(.*)\]/s';
+	// The whole setting id: CP_AUTO_SETTING[<mod>], one level, no brackets or control characters in the mod name.
+	const SETTING_PATTERN = '/^CP_AUTO_SETTING\[([^\[\]\x00-\x1f]+)\]\z/';
 
 	public function init() {
 		$this->type      = self::TYPE;

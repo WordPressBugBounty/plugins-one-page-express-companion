@@ -11,6 +11,8 @@
         '.reiki-needed-container[data-type="activate"]'
       );
       var $openPageCard = $('.reiki-needed-container[data-type="select"]');
+      // Making an inner page editable is not part of this plugin: a theme ( One Page Express PRO ) may add its own
+      // card for it ( cloudpress\customizer\global_scripts ). It is shown only when the theme added it.
       var $makeEditable = $(
         '.reiki-needed-container[data-type="edit-this-page"]'
       );
@@ -31,7 +33,9 @@
       }
 
       var canMaintainThis =
-        CP_Customizer.options("isMultipage", false) && data.pageID !== false;
+        $makeEditable.length > 0 &&
+        data.postType === "page" &&
+        data.pageID !== false;
 
       if (data.maintainable) {
       } else {

@@ -14,7 +14,7 @@ class RowsListControl extends \OnePageExpress\Customizer\BaseControl {
 
 	public function enqueue() {
 		 $jsUrl = $this->companion()->assetsRootURL() . '/js/customizer';
-		wp_enqueue_script( 'companion-row-list-control', $jsUrl . '/row-list-control.js', array(), $this->companion()->version, false );
+		wp_enqueue_script( 'one-page-express-companion-row-list-control', $jsUrl . '/row-list-control.js', array(), $this->companion()->version, false );
 	}
 
 	public function getSettingAttr( $setting_key = 'default' ) {
@@ -56,7 +56,7 @@ class RowsListControl extends \OnePageExpress\Customizer\BaseControl {
 
 				<li class="item available-item <?php echo esc_attr( $used ); ?>" data-id="<?php echo esc_attr( $item['id'] ); ?>">
 					<div class="image-holder" style="background-position:center center;">
-						<img src="<?php echo esc_attr( $item['thumb'] ); ?>?cloudpress-companion?v=1" />
+						<img alt="" data-ope-src="<?php echo esc_attr( $item['thumb'] ); ?>?cloudpress-companion?v=1" />
 					</div>
 
 					<span data-id="<?php echo esc_attr( $item['id'] ); ?>" class="available-item-hover-button" <?php $this->getSettingAttr(); ?>><?php echo esc_html( $this->cpData['insertText'] ); ?></span>
@@ -80,7 +80,7 @@ class RowsListControl extends \OnePageExpress\Customizer\BaseControl {
 
 	public function renderPresetsChanger() {
 		$items       = $this->getSourceData();
-		$options_var = uniqid( 'cp_preset_changer_' );
+		$options_var = uniqid( 'one_page_express_companion_preset_changer_' );
 		?>
 		<script>
 			var <?php echo esc_js( $options_var ); ?> = {};
@@ -89,12 +89,12 @@ class RowsListControl extends \OnePageExpress\Customizer\BaseControl {
 			<?php foreach ( $items as $item ) : ?>
 				<script>
 					<?php $settingsData = \OnePageExpress\Customizer\BaseSetting::filterArrayDefaults( $item['settings'] ); ?>
-					<?php echo esc_js( $options_var ); ?>[<?php echo wp_json_encode( $item['id'] ); ?>] = <?php echo json_encode( $settingsData ); ?>;
+					<?php echo esc_js( $options_var ); ?>[<?php echo wp_json_encode( $item['id'] ); ?>] = <?php echo wp_json_encode( $settingsData ); ?>;
 				</script>
 
 				<li class="item available-item" data-varname="<?php echo esc_attr( $options_var ); ?>" data-id="<?php echo esc_attr( $item['id'] ); ?>">
 					<div class="image-holder" style="background-position:center center;">
-						<img src="<?php echo esc_attr( $item['thumb'] ); ?>?cloudpress-companion?v=1" />
+						<img alt="" data-ope-src="<?php echo esc_attr( $item['thumb'] ); ?>?cloudpress-companion?v=1" />
 					</div>
 
 					<span data-id="<?php echo esc_attr( $item['id'] ); ?>" class="available-item-hover-button" <?php $this->getSettingAttr(); ?>><?php echo esc_html( $this->cpData['insertText'] ); ?></span>

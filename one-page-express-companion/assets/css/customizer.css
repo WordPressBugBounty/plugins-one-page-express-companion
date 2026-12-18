@@ -848,56 +848,6 @@ ul.layout-strucuture-list {
     letter-spacing: 30px;
 }
 
-li.layout-structure {
-    display: inline-block;
-    width: 80px;
-    height: 80px;
-    border-radius: 4px;
-    border: 2px dashed #f1f2f3;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 62%;
-    image-rendering: pixelated;
-    cursor: pointer;
-}
-
-li.layout-structure:hover, li.layout-structure.selected {
-    background-color: #09f;
-    border-color: #09f;
-}
-
-li.layout-structure[data-type="1"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts/panels/basicCss/assets/change_layout/1column.png");
-}
-
-li.layout-structure[data-type="2"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts/panels/basicCss/assets/change_layout/2columns.png");
-}
-
-li.layout-structure[data-type="3"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts/panels/basicCss/assets/change_layout/3columns.png");
-}
-
-li.layout-structure[data-type="4"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts/panels/basicCss/assets/change_layout/4columns.png");
-}
-
-li.layout-structure[data-type="1"]:hover, li.layout-structure[data-type="1"].selected {
-    background-image: url("http://static.cloud-press.net/libraries/layouts/panels/basicCss/assets/change_layout/1column-hover.png");
-}
-
-li.layout-structure[data-type="2"]:hover, li.layout-structure[data-type="2"].selected {
-    background-image: url("http://static.cloud-press.net/libraries/layouts/panels/basicCss/assets/change_layout/2columns-hover.png");
-}
-
-li.layout-structure[data-type="3"]:hover, li.layout-structure[data-type="3"].selected {
-    background-image: url("http://static.cloud-press.net/libraries/layouts/panels/basicCss/assets/change_layout/3columns-hover.png");
-}
-
-li.layout-structure[data-type="4"]:hover, li.layout-structure[data-type="4"].selected {
-    background-image: url("http://static.cloud-press.net/libraries/layouts/panels/basicCss/assets/change_layout/4columns-hover.png");
-}
-
 button#cp-item-ok.full.insert-section, button#cp-item-section-ok.insert-section {
     width: 100%;
     border-bottom-left-radius: 10px;
@@ -915,73 +865,6 @@ button#cp-item-ok.full.insert-section, button#cp-item-section-ok.insert-section 
     word-wrap: break-word;
     padding: 2px 6px;
     box-sizing: border-box;
-}
-
-ul.content-list {
-    margin: 46px 0px;
-    text-align: center;
-    letter-spacing: 30px;
-}
-
-li.content-type {
-    display: inline-block;
-    width: 80px;
-    height: 80px;
-    border-radius: 4px;
-    border: 2px dashed #f1f2f3;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 62%;
-    image-rendering: pixelated;
-    cursor: pointer;
-    position: relative;
-}
-
-ul.content-list .title {
-    font-size: 8px;
-    margin: 0;
-    position: absolute;
-    bottom: 4px;
-    text-align: center;
-    text-transform: uppercase;
-    font-weight: bold;
-    color: #4F4E51;
-    -webkit-transition: color 0.3s;
-    transition: color 0.3s;
-    width: 86px;
-    display: block;
-    line-height: 10px;
-    min-height: 15px;
-    letter-spacing: normal;
-}
-
-li.content-type:hover, li.content-type.selected {
-    background-color: #09f;
-    border-color: #09f;
-}
-
-li.content-type[data-type="h1"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts//panels/common/insertion-assets/heading_icon.png");
-}
-
-li.content-type[data-type="h4"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts//panels/common/insertion-assets/heading_icon.png");
-}
-
-li.content-type[data-type="image"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts//panels/common/insertion-assets/image_icon.png");
-}
-
-li.content-type[data-type="button"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts//panels/common/insertion-assets/button_icon.png");
-}
-
-li.content-type[data-type="link"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts//panels/common/insertion-assets/link_icon.png");
-}
-
-li.content-type[data-type="p"] {
-    background-image: url("http://static.cloud-press.net/libraries/layouts//panels/common/insertion-assets/paragraph_icon.png");
 }
 
 #cp-items-footer button#cp-item-content-ok {

@@ -845,6 +845,13 @@ i.fa.fa-header[data-content-id="subheading"] {
     cursor: default !important;
 }
 
+.cog-subitems p.custom-color-note {
+    margin: 0 0 6px;
+    font-size: 11px;
+    color: #4e4e4e;
+    text-align: center;
+}
+
 .cog-subitems p.disable-reason {
     display: none;
 }

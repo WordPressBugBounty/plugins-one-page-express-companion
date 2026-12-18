@@ -1,5 +1,5 @@
 {
-  "version": "1.6.58",
+  "version": "1.6.64",
   "content_type": "free",
   "themes": [
     "one-page-express"
@@ -14,71 +14,6 @@
       "Source Sans Pro": "200,normal,300,600,700",
       "Playfair Display": "regular,700,900"
     },
-    "headers": [
-      {
-        "index": 1,
-        "id": "header_preset1",
-        "thumb": "http://cloudpress.co/reiki/header1.jpg",
-        "preview": "http://cloudpress.co/reiki/header1.jpg",
-        "description": "header with bg image",
-        "settings": {
-          "header_background_type": "image",
-          "onepage_builder_homepage_header": "[tag_theme_uri]/assets/images/home_page_header.jpg",
-          "onepage_builder_header_content_partial": "[tag_companion_dir]/partials/header/default",
-          "onepage_builder_header_title_align": "right",
-          "onepage_builder_header_subtitle_align": "right"
-        }
-      },
-      {
-        "index": 2,
-        "id": "header_preset2",
-        "thumb": "http://cloudpress.co/reiki/header1.jpg",
-        "preview": "http://cloudpress.co/reiki/header1.jpg",
-        "description": "header with gradient bg",
-        "settings": {
-          "header_background_type": "gradient",
-          "onepage_builder_header_gradient": "warm_flame",
-          "onepage_builder_header_content_partial": "[tag_companion_dir]/partials/header/image-on-left",
-          "onepage_builder_header_title_align": "right",
-          "onepage_builder_header_subtitle_align": "right"
-        }
-      },
-      {
-        "index": 3,
-        "id": "header_preset3",
-        "thumb": "http://cloudpress.co/reiki/header1.jpg",
-        "preview": "http://cloudpress.co/reiki/header1.jpg",
-        "description": "header with slideshow bg",
-        "settings": {
-          "header_background_type": "slideshow",
-          "onepage_builder_header_slideshow": [
-            "[tag_theme_uri]/assets/images/home_page_header.jpg",
-            "[tag_companion_uri]/templates/images/jeremy-bishop-14593.jpg"
-          ],
-          "onepage_builder_header_slideshow_speed": 1000,
-          "onepage_builder_header_slideshow_duration": 5000,
-          "onepage_builder_header_content_partial": "[tag_companion_dir]/partials/header/content-on-left",
-          "onepage_builder_header_title_align": "left",
-          "onepage_builder_header_subtitle_align": "left"
-        }
-      },
-      {
-        "index": 3,
-        "id": "header_preset4",
-        "thumb": "http://cloudpress.co/reiki/header1.jpg",
-        "preview": "http://cloudpress.co/reiki/header1.jpg",
-        "description": "header with slideshow video",
-        "settings": {
-          "header_background_type": "video",
-          "onepage_builder_header_video": "",
-          "onepage_builder_header_video_external": "https://www.youtube.com/watch?v=uxYnEiSn-f4",
-          "onepage_builder_header_video_poster": "[tag_companion_uri]/templates/images/video-bg-poster.jpg",
-          "onepage_builder_header_content_partial": "[tag_companion_dir]/partials/header/image-on-right",
-          "onepage_builder_header_title_align": "left",
-          "onepage_builder_header_subtitle_align": "left"
-        }
-      }
-    ],
     "footers": [],
     "widgets_areas": [
       {

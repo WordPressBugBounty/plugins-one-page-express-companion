@@ -25,8 +25,7 @@ add_action(
 			  );
 		}
 
-		echo json_encode( $result );
-		exit;
+		wp_send_json( $result );
 
 	}
 );
